@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aim Trainer — Cogent v2</title>
+<meta name="description" content="Thirty targets appear one at a time anywhere in the field. Hit each one quickly and accurately.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Aim Trainer ---------- */
+  .board { padding: 0; min-height: 0; display: block; }
+  .field {
+    position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 480px;
+    cursor: crosshair; touch-action: manipulation; overflow: hidden;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px; background-position: -1px -1px;
+  }
+  .field-idle {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    color: var(--ink-3); font-size: 15px; padding: 24px; pointer-events: none;
+  }
+  .target {
+    position: absolute; padding: 0; border: 0; border-radius: 50%; cursor: crosshair;
+    width: var(--d); height: var(--d); transform: translate(-50%, -50%);
+    background:
+      radial-gradient(circle, var(--action) 0 18%, var(--surface) 19% 38%, var(--action) 39% 58%, var(--surface) 59% 76%, var(--action) 77% 100%);
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--action) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--action) 30%, transparent);
+    animation: target-in .16s var(--ease-out) both;
+  }
+  @keyframes target-in { from { transform: translate(-50%, -50%) scale(.4); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  .mark {
+    position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+    pointer-events: none; animation: mark-out .5s var(--ease-out) forwards;
+  }
+  .mark.hit  { background: var(--good); }
+  .mark.miss { background: transparent; box-shadow: 0 0 0 2px var(--bad); }
+  @keyframes mark-out { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
+  @media (max-width: 600px) { .field { aspect-ratio: 3 / 4; } }
+</style>
+</head>
+<body class="game" data-domain="speed">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Aim Trainer</div>
+  <span class="topbar-meta">Speed · Visuomotor</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Aim Trainer</h1>
+        <p class="stage-lede">Thirty targets, one at a time, anywhere in the field. Hit each as soon as it appears.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Targets</div><div class="stat-value"><span id="hudN">0</span><span style="color:var(--ink-3)">/30</span></div></div>
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+      <div class="stat"><div class="stat-label">Average</div><div class="stat-value" id="hudAvg">—</div></div>
+      <div class="stat"><div class="stat-label">Misses</div><div class="stat-value bad" id="hudMiss">0</div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+
+    <div class="board">
+      <div class="field" id="field">
+        <div class="field-idle" id="idle">Press Start. A three-second countdown comes first.</div>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Per target</div><div class="stat-value" id="resAvg">0</div></div>
+          <div><div class="stat-label">Fastest</div><div class="stat-value" id="resFast">0</div></div>
+          <div><div class="stat-label">Accuracy</div><div class="stat-value" id="resAcc">0%</div></div>
+          <div><div class="stat-label">Misses</div><div class="stat-value bad" id="resMiss">0</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <p class="hint">Targets shrink as the round goes on. A click on empty ground counts as a miss.</p>
+      <button class="btn" type="button" id="startBtn" data-action="start">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>One target appears at a random spot.</li>
+        <li>Hit it and the next one appears straight away.</li>
+        <li>Thirty targets in all. They get smaller as you go.</li>
+        <li>Faster hits score more. Missed clicks cost points.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Scoring</h2>
+      <dl class="facts">
+        <dt>Hit</dt><dd class="num">up to +150</dd>
+        <dt>Each 8 ms taken</dt><dd class="num">−1</dd>
+        <dt>Missed click</dt><dd class="num">−10</dd>
+      </dl>
+    </section>
+    <section data-record="aim-trainer" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$;
+
+  var TOTAL = 30, D_START = 64, D_END = 34;
+  var field = $('#field'), idle = $('#idle'), result = $('#result'), startBtn = $('#startBtn');
+  var s = null, target = null;
+
+  function fresh() { return { n: 0, score: 0, miss: 0, times: [], t0: 0, live: false, last: null }; }
+
+  function hud() {
+    $('#hudN').textContent = s.n;
+    $('#hudScore').textContent = s.score;
+    $('#hudMiss').textContent = s.miss;
+    $('#hudAvg').textContent = s.times.length ? Math.round(avg(s.times)) : '—';
+    $('#meter').style.width = (s.n / TOTAL * 100) + '%';
+  }
+  function avg(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
+
+  function mark(x, y, kind) {
+    var m = document.createElement('i');
+    m.className = 'mark ' + kind;
+    m.style.left = x + 'px'; m.style.top = y + 'px';
+    field.appendChild(m);
+    setTimeout(function () { m.remove(); }, 520);
+  }
+
+  function spawn() {
+    var w = field.clientWidth, h = field.clientHeight;
+    var d = Math.round(D_START - (D_START - D_END) * (s.n / (TOTAL - 1)));
+    var pad = d / 2 + 12, x, y, tries = 0;
+    do {
+      x = pad + Math.random() * (w - pad * 2);
+      y = pad + Math.random() * (h - pad * 2);
+      tries++;
+    } while (s.last && Math.hypot(x - s.last[0], y - s.last[1]) < Math.min(w, h) * .3 && tries < 20);
+    s.last = [x, y];
+    target = document.createElement('button');
+    target.type = 'button';
+    target.className = 'target';
+    target.setAttribute('aria-label', 'Target ' + (s.n + 1) + ' of ' + TOTAL);
+    target.style.setProperty('--d', d + 'px');
+    target.style.left = x + 'px'; target.style.top = y + 'px';
+    field.appendChild(target);
+    s.t0 = performance.now();
+  }
+
+  field.addEventListener('pointerdown', function (e) {
+    if (!s || !s.live) return;
+    var r = field.getBoundingClientRect();
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    if (e.target === target) {
+      var ms = Math.round(performance.now() - s.t0);
+      s.times.push(ms);
+      s.score += Math.max(10, Math.round(150 - ms / 8));
+      s.n++;
+      mark(x, y, 'hit');
+      target.remove(); target = null;
+      hud();
+      if (s.n >= TOTAL) end(); else spawn();
+    } else {
+      s.miss++;
+      s.score = Math.max(0, s.score - 10);
+      mark(x, y, 'miss');
+      hud();
+    }
+  });
+  // Keyboard players: Enter or Space on the focused target counts as a hit.
+  field.addEventListener('keydown', function (e) {
+    if (!s || !s.live || e.target !== target || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    var r = target.getBoundingClientRect();
+    target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    if (target) target.focus();
+  });
+
+  async function start() {
+    if (s && s.live) return;
+    s = fresh();
+    if (target) { target.remove(); target = null; }
+    result.classList.remove('is-open');
+    startBtn.hidden = true;
+    idle.hidden = true;
+    hud();
+    await Cogent.countdown(field);
+    s.live = true;
+    spawn();
+  }
+
+  function end() {
+    s.live = false;
+    var a = Math.round(avg(s.times)), fast = Math.min.apply(null, s.times);
+    var acc = Math.round(TOTAL / (TOTAL + s.miss) * 100);
+    var rec = Cogent.record('aim-trainer', s.score);
+    $('#resScore').textContent = s.score;
+    $('#resAvg').textContent = a + ' ms';
+    $('#resFast').textContent = fast + ' ms';
+    $('#resAcc').textContent = acc + '%';
+    $('#resMiss').textContent = s.miss;
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.miss > 5) note = s.miss + ' missed clicks cost ' + (s.miss * 10) + ' points. Land on the target first, then speed up.';
+    else if (a > 700) note = 'Accurate, at ' + a + ' ms a target. Move straight to each new target rather than adjusting on the way.';
+    else note = a + ' ms a target with ' + acc + '% accuracy. The small targets at the end are where time goes.';
+    $('#resNote').innerHTML = note;
+    result.classList.add('is-open');
+  }
+
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+})();
+</script>
+</body>
+</html>

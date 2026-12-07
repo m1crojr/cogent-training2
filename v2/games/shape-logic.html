@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shape Logic — Cogent v2</title>
+<meta name="description" content="Complete a 3 by 3 grid of shapes by reading the rules across its rows and columns. Ten puzzles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Shape Logic ---------- */
+  .board { min-height: 460px; }
+  .puzzle { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 330px); justify-self: end; }
+  .cell, .choice {
+    aspect-ratio: 1; border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--paper); color: var(--ink); display: grid; place-items: center; padding: 8%;
+  }
+  .cell svg, .choice svg { width: 100%; height: 100%; overflow: visible; }
+  .cell.ask { border: 1.5px dashed var(--action); color: var(--action); font-family: var(--font-mono); font-size: 28px; background: color-mix(in srgb, var(--action) 5%, var(--surface)); }
+  .cell.ask.is-good { border-style: solid; border-color: var(--good); color: var(--ink); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+  .cell.ask.is-bad  { border-style: solid; border-color: var(--bad); color: var(--ink); background: color-mix(in srgb, var(--bad) 6%, var(--surface)); }
+  .cell.enter { animation: cell-in .3s var(--ease-out) both; }
+  @keyframes cell-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+  .side { display: flex; flex-direction: column; gap: 14px; width: min(100%, 330px); }
+  .side-label { font-size: 13px; color: var(--ink-3); }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .choice {
+    position: relative; cursor: pointer; background: var(--surface);
+    box-shadow: 0 1px 2px rgba(11,11,11,.05);
+    transition: border-color .15s, transform .15s var(--ease-out);
+  }
+  .choice:hover:not(:disabled) { border-color: var(--line-strong); transform: translateY(-1px); }
+  .choice:active:not(:disabled) { transform: scale(.97); }
+  .choice:disabled { cursor: default; }
+  .choice .k { position: absolute; top: 5px; left: 7px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+  .choice.is-good { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+  .choice.is-bad  { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface)); }
+  .choices.is-done .choice:not(.is-good):not(.is-bad) { opacity: .4; }
+  .explain { font-size: 15px; color: var(--ink-2); min-height: 72px; }
+  .explain ul { list-style: none; display: grid; gap: 4px; margin-top: 6px; }
+  .explain li::before { content: "–"; color: var(--ink-3); margin-right: 8px; }
+  .idle-note { color: var(--ink-3); font-size: 15px; text-align: center; max-width: 40ch; }
+  @media (max-width: 640px) {
+    .puzzle { grid-template-columns: 1fr; gap: 20px; justify-items: center; }
+    .matrix { justify-self: center; }
+  }
+</style>
+</head>
+<body class="game" data-domain="problem">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs><clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath></defs>
+</svg>
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Shape Logic</div>
+  <span class="topbar-meta">Reasoning · Matrix completion</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Shape Logic</h1>
+        <p class="stage-lede">The grid follows rules across its rows and columns. Pick the piece that fills the gap.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Puzzle</div><div class="stat-value"><span id="hudN">0</span><span style="color:var(--ink-3)">/10</span></div></div>
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+      <div class="stat"><div class="stat-label">Correct</div><div class="stat-value good" id="hudOk">0</div></div>
+      <div class="stat"><div class="stat-label">Rules</div><div class="stat-value" id="hudRules">1</div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+
+    <div class="board">
+      <div id="view" style="width:100%;display:grid;place-items:center">
+        <p class="idle-note">Ten puzzles. The first three change one thing, such as the shape. The last three change shape, number and fill at once.</p>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Correct</div><div class="stat-value good" id="resOk">0/10</div></div>
+          <div><div class="stat-label">Three rules</div><div class="stat-value" id="resL3">0/3</div></div>
+          <div><div class="stat-label">Median time</div><div class="stat-value" id="resMed">—</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <p class="hint">Keys <span class="kbd">1</span>–<span class="kbd">6</span> pick a piece. <span class="kbd">Enter</span> moves on.</p>
+      <button class="btn" type="button" id="mainBtn">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Each cell holds one, two or three shapes, filled, outlined or half filled.</li>
+        <li>Read across the rows, then down the columns. Each property follows its own rule.</li>
+        <li>Pick the piece that fits the bottom-right cell.</li>
+        <li>After each answer the rules are spelled out.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Scoring</h2>
+      <dl class="facts">
+        <dt>Correct</dt><dd class="num">+60</dd>
+        <dt>Speed bonus</dt><dd class="num">up to +40</dd>
+        <dt>Wrong</dt><dd class="num">0</dd>
+      </dl>
+    </section>
+    <section data-record="shape-logic" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$, shuffle = Cogent.shuffle;
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  var DOMAIN = {
+    shape: ['circle', 'square', 'triangle', 'diamond', 'hexagon'],
+    count: [1, 2, 3],
+    fill:  ['solid', 'outline', 'half']
+  };
+  var NAMES = { shape: 'shape', count: 'number of shapes', fill: 'fill' };
+
+  // ---------- Drawing ----------
+  var POS = { 1: [[50, 50]], 2: [[29, 50], [71, 50]], 3: [[50, 27], [27, 71], [73, 71]] };
+  var SIZE = { 1: 27, 2: 18, 3: 16 };
+  function shapeEl(kind, cx, cy, s, extra) {
+    var p;
+    switch (kind) {
+      case 'circle': return '<circle cx="' + cx + '" cy="' + cy + '" r="' + s + '" ' + extra + '/>';
+      case 'square': var h = s * .86; return '<rect x="' + (cx - h) + '" y="' + (cy - h) + '" width="' + h * 2 + '" height="' + h * 2 + '" rx="2" ' + extra + '/>';
+      case 'triangle': p = [[cx, cy - s], [cx + s * .98, cy + s * .82], [cx - s * .98, cy + s * .82]]; break;
+      case 'diamond': p = [[cx, cy - s * 1.08], [cx + s * .9, cy], [cx, cy + s * 1.08], [cx - s * .9, cy]]; break;
+      default: p = []; for (var i = 0; i < 6; i++) { var a = Math.PI / 3 * i; p.push([cx + s * Math.cos(a), cy + s * Math.sin(a)]); }
+    }
+    return '<polygon points="' + p.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" ' + extra + '/>';
+  }
+  function draw(c) {
+    var s = SIZE[c.count], out = '';
+    POS[c.count].forEach(function (q) {
+      var stroke = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"';
+      if (c.fill === 'solid') out += shapeEl(c.shape, q[0], q[1], s, 'fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"');
+      else if (c.fill === 'outline') out += shapeEl(c.shape, q[0], q[1], s, stroke);
+      else out += shapeEl(c.shape, q[0], q[1], s, 'fill="currentColor" clip-path="url(#half)"') + shapeEl(c.shape, q[0], q[1], s, stroke);
+    });
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + out + '</svg>';
+  }
+  function describe(c) { return c.count + ' ' + (c.fill === 'half' ? 'half-filled' : c.fill === 'solid' ? 'solid' : 'outlined') + ' ' + c.shape + (c.count > 1 ? 's' : ''); }
+  function key(c) { return c.shape + '|' + c.count + '|' + c.fill; }
+
+  // ---------- Puzzle generation ----------
+  var RULES = ['row', 'col', 'latin', 'latin2'];
+  function valueAt(rule, vals, r, c) {
+    if (rule === 'fixed') return vals[0];
+    if (rule === 'row') return vals[r];
+    if (rule === 'col') return vals[c];
+    if (rule === 'latin') return vals[(c + r) % 3];
+    return vals[(c - r + 3) % 3];
+  }
+  function makePuzzle(nVary) {
+    var attrs = shuffle(['shape', 'count', 'fill']);
+    var spec = {};
+    attrs.forEach(function (a, i) {
+      var vals = a === 'count' ? [1, 2, 3] : shuffle(DOMAIN[a]).slice(0, 3);
+      var rule = i < nVary ? pick(RULES) : 'fixed';
+      if (a === 'count' && rule !== 'col') vals = shuffle(vals);
+      spec[a] = { rule: rule, vals: vals };
+    });
+    // Two varying attributes on the same Latin square read as one rule: shift one of them.
+    var varying = attrs.filter(function (a) { return spec[a].rule !== 'fixed'; });
+    if (varying.length > 1 && spec[varying[0]].rule === spec[varying[1]].rule) spec[varying[1]].rule = spec[varying[0]].rule === 'latin' ? 'latin2' : 'latin';
+    var cells = [];
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) {
+      cells.push({ shape: valueAt(spec.shape.rule, spec.shape.vals, r, c), count: valueAt(spec.count.rule, spec.count.vals, r, c), fill: valueAt(spec.fill.rule, spec.fill.vals, r, c) });
+    }
+    var ans = cells[8];
+    // Distractors: one property changed first, then two.
+    var pool = [], seen = {}; seen[key(ans)] = 1;
+    ['shape', 'count', 'fill'].forEach(function (a) {
+      shuffle(DOMAIN[a]).forEach(function (v) { if (v !== ans[a]) { var d = Object.assign({}, ans); d[a] = v; pool.push(d); } });
+    });
+    var singles = shuffle(pool).sort(function (x, y) { return inMatrix(y, cells) - inMatrix(x, cells); });
+    var opts = [ans];
+    singles.forEach(function (d) { if (opts.length < 6 && !seen[key(d)]) { seen[key(d)] = 1; opts.push(d); } });
+    while (opts.length < 6) {
+      var d = { shape: pick(DOMAIN.shape), count: pick(DOMAIN.count), fill: pick(DOMAIN.fill) };
+      if (!seen[key(d)]) { seen[key(d)] = 1; opts.push(d); }
+    }
+    return { cells: cells, ans: ans, opts: shuffle(opts), spec: spec };
+  }
+  function inMatrix(d, cells) {
+    return (cells.some(function (c) { return c.shape === d.shape; }) ? 1 : 0) + (cells.some(function (c) { return c.fill === d.fill; }) ? 1 : 0) + (cells.some(function (c) { return c.count === d.count; }) ? 1 : 0);
+  }
+  function explain(spec) {
+    var lines = [];
+    ['shape', 'count', 'fill'].forEach(function (a) {
+      var r = spec[a].rule, n = NAMES[a];
+      if (r === 'fixed') lines.push('The ' + n + ' is the same in every cell.');
+      else if (r === 'row') lines.push('The ' + n + ' stays the same along each row.');
+      else if (r === 'col') lines.push('The ' + n + ' stays the same down each column.');
+      else lines.push('Each row has one of each ' + (a === 'count' ? 'number' : n) + '.');
+    });
+    return '<ul>' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+  }
+
+  // ---------- Session ----------
+  var TOTAL = 10;
+  var view = $('#view'), mainBtn = $('#mainBtn'), result = $('#result');
+  var s = null, mainAction = null, answering = false;
+  function fresh() { return { n: 0, score: 0, ok: 0, okL3: 0, rts: [], p: null, t0: 0 }; }
+  function varyFor(n) { return n <= 3 ? 1 : n <= 7 ? 2 : 3; }
+  function setMain(label, fn) { mainAction = fn; mainBtn.hidden = !label; if (label) mainBtn.textContent = label; }
+  function hud() {
+    $('#hudN').textContent = s.n; $('#hudScore').textContent = s.score; $('#hudOk').textContent = s.ok;
+    $('#hudRules').textContent = varyFor(Math.max(1, s.n));
+    $('#meter').style.width = (s.n / TOTAL * 100) + '%';
+  }
+
+  function start() { s = fresh(); result.classList.remove('is-open'); next(); }
+
+  function next() {
+    s.n++;
+    var p = s.p = makePuzzle(varyFor(s.n));
+    hud();
+    view.innerHTML =
+      '<div class="puzzle">' +
+        '<div class="matrix" role="img" aria-label="Three by three grid with the last cell missing">' +
+          p.cells.map(function (c, i) {
+            return i === 8 ? '<div class="cell ask enter" id="ask" style="animation-delay:' + i * 25 + 'ms">?</div>'
+                           : '<div class="cell enter" style="animation-delay:' + i * 25 + 'ms" title="' + describe(c) + '">' + draw(c) + '</div>';
+          }).join('') +
+        '</div>' +
+        '<div class="side">' +
+          '<span class="side-label">Pick the missing piece</span>' +
+          '<div class="choices" id="choices">' + p.opts.map(function (o, i) {
+            return '<button class="choice" type="button" data-k="' + key(o) + '" aria-label="' + describe(o) + '"><span class="k">' + (i + 1) + '</span>' + draw(o) + '</button>';
+          }).join('') + '</div>' +
+          '<div class="explain" id="explain" aria-live="polite"></div>' +
+        '</div>' +
+      '</div>';
+    view.querySelectorAll('.choice').forEach(function (b) { b.addEventListener('click', function () { answer(b); }); });
+    setMain(null);
+    answering = true;
+    s.t0 = performance.now();
+  }
+
+  function answer(btn) {
+    if (!answering) return;
+    answering = false;
+    var rt = performance.now() - s.t0;
+    var ok = btn.dataset.k === key(s.p.ans);
+    var choices = $('#choices');
+    choices.classList.add('is-done');
+    choices.querySelectorAll('.choice').forEach(function (b) { b.disabled = true; if (b.dataset.k === key(s.p.ans)) b.classList.add('is-good'); });
+    var ask = $('#ask');
+    ask.innerHTML = draw(s.p.ans);
+    ask.classList.add(ok ? 'is-good' : 'is-bad');
+    var head;
+    if (ok) {
+      var pts = 60 + Math.max(0, Math.round(40 - rt / 500));
+      s.score += pts; s.ok++; if (varyFor(s.n) === 3) s.okL3++;
+      s.rts.push(rt);
+      head = '<strong style="font-weight:500;color:var(--good)">+' + pts + '</strong>';
+    } else {
+      btn.classList.add('is-bad');
+      head = '<strong style="font-weight:500;color:var(--bad)">Not that one.</strong> The answer is ' + describe(s.p.ans) + '.';
+    }
+    $('#explain').innerHTML = head + explain(s.p.spec);
+    hud();
+    setMain(s.n < TOTAL ? 'Next puzzle' : 'See results', s.n < TOTAL ? next : end);
+    mainBtn.focus({ preventScroll: true });
+  }
+
+  function end() {
+    setMain(null);
+    var rec = Cogent.record('shape-logic', s.score);
+    $('#resScore').textContent = s.score;
+    $('#resOk').textContent = s.ok + '/' + TOTAL;
+    $('#resL3').textContent = s.okL3 + '/3';
+    $('#resMed').textContent = s.rts.length ? (Cogent.median(s.rts) / 1000).toFixed(1) + 's' : '—';
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.okL3 < 2) note = 'With three rules at once, settle one property at a time: shape first, then number, then fill.';
+    else note = s.ok + ' of ' + TOTAL + ' correct. Checking the column as well as the row rules out most wrong pieces.';
+    $('#resNote').innerHTML = note;
+    result.classList.add('is-open');
+  }
+
+  mainBtn.addEventListener('click', function () { if (mainAction) mainAction(); });
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+  document.addEventListener('keydown', function (e) {
+    if (answering) {
+      var k = parseInt(e.key, 10);
+      if (k >= 1 && k <= 6) { var b = view.querySelectorAll('.choice')[k - 1]; if (b) answer(b); }
+    } else if (e.key === 'Enter' && mainAction && !mainBtn.hidden && document.activeElement !== mainBtn) {
+      e.preventDefault(); mainAction();
+    }
+  });
+
+  s = fresh();
+  setMain('Start', start);
+})();
+</script>
+</body>
+</html>

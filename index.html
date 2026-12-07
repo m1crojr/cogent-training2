@@ -158,12 +158,30 @@
   @media (prefers-reduced-motion: reduce) { .play__board i[data-n] { animation: none; } .play__board i[data-n="1"] { background: var(--memory); } }
 
   /* ---------- exercises: five areas across, two exercises down ---------- */
-  #exercises .panel { --p-h: 84px; }
-  .areas { margin-top: var(--s-5); row-gap: var(--s-5); }
-  .area > .grid { margin-top: var(--s-3); }
-  .area-head { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #3d3d3a; }
-  .area--total { display: flex; flex-direction: column; }
-  .total { flex: 1; margin-top: var(--s-3); border-radius: var(--r-md); background: var(--surface); padding: 24px; display: grid; align-content: center; gap: 16px; }
+  #exercises .panel { --p-h: 64px; }
+  .areas { margin-top: var(--s-4); row-gap: 16px; }
+  /* each area is its own tinted box, named in its colour, so the five read as five groups */
+  .area[data-area] { --tint: color-mix(in srgb, var(--area) 9%, #fbfbfa); background: var(--tint); border-radius: 20px; padding: 14px 16px 16px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--area) 22%, transparent); }
+  .area > .grid { margin-top: 10px; }
+  .area-head { display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: #3d3d3a; }
+  .area-name { font: 500 13px/1 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--area, #0b0b0b); }
+  .area-what { color: #3d3d3a; }
+  /* the preview panels take their area's colour as their lit ground */
+  .area[data-area] { --ground-bg: color-mix(in srgb, var(--area) 22%, #fff); --ground-surface: color-mix(in srgb, var(--area) 6%, #fff); --ground-accent: color-mix(in srgb, var(--area) 60%, #fff); }
+  /* an exercise: its preview on the left, name and time beside it */
+  .areas .ex.card { grid-template-columns: 120px minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 16px; align-items: center; height: 92px; }
+  .areas .ex.card > .panel { grid-column: 1; grid-row: 1 / span 2; margin: 0; --p-h: 92px; height: 92px; min-height: 0; }
+  .areas .ex .ex__name, .areas .ex .ex__meta { grid-column: 2; }
+  .areas { align-items: start; }
+  .ex .pv-pad { aspect-ratio: auto; height: 56%; max-width: 88%; white-space: nowrap; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+  .ex .pv-seq { font-size: 15px; gap: 5px; }
+  .ex .pv-rule { gap: 6px; } .ex .pv-rule i { width: 28px; height: 28px; } .ex .pv-rule span { font-size: 12px; padding: 2px 10px; }
+  .ex .pv-word { font-size: 28px; }
+  .areas .ex .ex__name { align-self: end; } .areas .ex .ex__meta { align-self: start; margin-top: 4px; }
+  .area--total { display: flex; flex-direction: column; padding: 14px 0 0; }
+  .area--total .area-name { color: #0b0b0b; }
+  .total { flex: 1; margin-top: 10px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--line, rgb(0 0 0 / .1)); padding: 24px; display: grid; align-content: center; gap: 16px; }
   .total__fig { font: 500 32px/1 var(--font-display); letter-spacing: -0.02em; }
   .total__bar { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; }
   .total__bar i { background: var(--area); }
@@ -178,11 +196,12 @@
   .ex .pv { width: auto; height: 78%; display: grid; place-items: center; }
   .ex .pv-corsi { aspect-ratio: 4 / 3; display: block; }
   .ex .pv-pad { aspect-ratio: 16 / 9; }
-  .ex .pv-mx { width: 84px; height: 84px; margin: 0; display: grid; place-items: stretch; }
+  .ex .pv-mx { width: 70px; height: 70px; gap: 3px; margin: 0; display: grid; place-items: stretch; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .ex .pv-mx span { min-height: 0; min-width: 0; }
   .ex .pv-seq { display: flex; }
   .ex .pv svg { width: auto; height: 100%; }
   .ex .pv-mx svg { height: 58%; }
-  .ex .pv-words { gap: 4px; } .ex .pv-words span { font-size: 12px; padding: 2px 10px; }
+  .ex .pv-words { gap: 4px; } .ex .pv-words span { font-size: 12px; padding: 2px 10px; } .ex .pv-words span:nth-child(3) { display: none; } .ex .pv-mx span { border-radius: 4px; }
   .pv { width: 76%; color: #0b0b0b; }
   .pv-corsi { position: relative; aspect-ratio: 4/3; }
   .pv-corsi i { position: absolute; width: 22%; aspect-ratio: 1; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
@@ -204,9 +223,9 @@
   .pv-rule i { width: 44px; height: 44px; border-radius: 6px; background: #e0752c; }
   .ex p:not(.ex__name) { display: none; }
   @media (max-width: 639px) {
-    .areas { row-gap: 32px; margin-top: 16px; } .area > .grid { row-gap: 8px; margin-top: 0; } .ex.card { height: 88px; } .area-head { padding-bottom: 6px; }
-    .ex.card { grid-template-columns: 120px 1fr; column-gap: 16px; align-items: center; align-content: center; }
-    .areas .ex.card > .panel { grid-column: 1; grid-row: 1 / span 2; margin: 0; --p-h: 88px; height: 88px; min-height: 0; }
+    .areas { row-gap: 12px; margin-top: 8px; } .area[data-area] { padding: 12px; } .area > .grid { row-gap: 8px; margin-top: 8px; } .areas .ex.card { height: 76px; } .area-head { flex-direction: column; gap: 4px; } .area-what { font-size: 13px; }
+    .ex.card { grid-template-columns: 112px 1fr; column-gap: 16px; align-items: center; align-content: center; }
+    .areas .ex.card > .panel { grid-column: 1; grid-row: 1 / span 2; margin: 0; --p-h: 76px; height: 76px; min-height: 0; }
     .ex .ex__name, .ex .ex__meta { grid-column: 2; }
     .ex .ex__name { align-self: end; font-size: 16px; } .ex .ex__meta { align-self: start; }
     .pv { width: 80%; } .pv-word { font-size: 20px; } .pv-seq { font-size: 12px; gap: 4px; } .pv-pad { font-size: 10px; }
@@ -215,6 +234,19 @@
     .total { padding: 16px; } .total__fig { font-size: 24px; }
     .rec td a { display: inline-flex; align-items: center; min-height: 44px; }
     .rec td { padding: 0; }
+  }
+  @media (min-width: 640px) and (max-width: 1279px) {
+    .areas .ex.card { height: 72px; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; } .areas .ex.card > .panel { --p-h: 72px; height: 72px; }
+    .areas .ex .ex__name { font-size: 16px; } .areas .ex .ex__meta { font-size: 12px; margin-top: 2px; }
+    .ex .pv-mx { width: 56px; height: 56px; } .ex .pv-word { font-size: 22px; } .ex .pv-seq { font-size: 12px; gap: 3px; } .ex .pv-pad { font-size: 11px; padding: 0 8px; }
+    .areas { row-gap: 10px; margin-top: 12px; } .area[data-area] { padding: 10px 14px 12px; } .area > .grid { margin-top: 6px; }
+    .area--total { padding-top: 10px; } .total { padding: 16px 20px; gap: 10px; } .total__fig { font-size: 26px; }
+  }
+  @media (min-width: 640px) and (max-width: 799px) {
+    .areas .ex.card { height: 64px; } .areas .ex.card > .panel { --p-h: 64px; height: 64px; }
+    #exercises .section-head h2 { font-size: 40px; }
+    .areas > .area.area { grid-column: auto / span 6; } #exercises .area > .grid { grid-template-columns: minmax(0, 1fr); row-gap: 8px; } #exercises .area > .grid > .ex { grid-column: 1; }
+    .area-head { flex-direction: column; gap: 4px; } .areas .ex.card { grid-template-columns: 96px minmax(0, 1fr); }
   }
   /* ---------- method ---------- */
   .mq-row { margin-top: var(--s-7); }
@@ -228,7 +260,7 @@
   @media (max-width: 639px) { #method .panel { --p-h: 180px; } }
 
   @media (min-width: 640px) and (max-width: 1023px) {
-    #exercises { --h: 2; } #exercises .panel { --p-h: 150px; }
+    #exercises .areas { row-gap: 12px; } .area[data-area] { padding: 12px 14px 14px; }
     .method-notes > .card.card { grid-column: auto / span 4; }
     #method .panel { --p-h: 150px; } .mv-rail { width: 92%; padding: 10px; font-size: 12px; gap: 4px; } .mv-rail p:nth-child(n+3) { display: none; }
   }
@@ -452,7 +484,7 @@
       </div>
       <div class="grid areas">
         <div class="area span-6" data-area="memory">
-          <p class="area-head"><i class="area-dot"></i>Memory</p>
+          <p class="area-head"><span class="area-name">Memory</span><span class="area-what">Hold on to what you saw or heard</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/spatial-span.html">
             <p class="ex__name">Spatial Span</p><p>Repeat a sequence of lit blocks.</p><span class="ex__meta">3 min · span</span>
@@ -465,7 +497,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="attention">
-          <p class="area-head"><i class="area-dot"></i>Attention</p>
+          <p class="area-head"><span class="area-name">Attention</span><span class="area-what">Pick out what matters, ignore the rest</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/catch-nuggets.html">
             <p class="ex__name">Target Filter</p><p>Tap the targets, leave the lookalikes.</p><span class="ex__meta">40 s · points</span>
@@ -478,7 +510,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="speed">
-          <p class="area-head"><i class="area-dot"></i>Speed</p>
+          <p class="area-head"><span class="area-name">Speed</span><span class="area-what">React and move as fast as you can</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/reaction-time.html">
             <p class="ex__name">Reaction Time</p><p>Press the moment the panel changes.</p><span class="ex__meta">1 min · ms</span>
@@ -491,7 +523,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="problem">
-          <p class="area-head"><i class="area-dot"></i>Reasoning</p>
+          <p class="area-head"><span class="area-name">Reasoning</span><span class="area-what">Find the hidden rule</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/number-patterns.html">
             <p class="ex__name">Number Patterns</p><p>Find the rule and the next number.</p><span class="ex__meta">4 min · points</span>
@@ -508,7 +540,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="flex">
-          <p class="area-head"><i class="area-dot"></i>Flexibility</p>
+          <p class="area-head"><span class="area-name">Flexibility</span><span class="area-what">Switch rules without slipping</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/colour-word.html">
             <p class="ex__name">Colour–Word</p><p>Name the colour the word is printed in.</p><span class="ex__meta">2 min · points</span>
@@ -521,7 +553,7 @@
           </div>
         </div>
         <div class="area span-6 area--total">
-          <p class="area-head">All ten in one sitting</p>
+          <p class="area-head"><span class="area-name">All ten in one sitting</span></p>
           <div class="total">
             <p class="total__fig">About 25 minutes</p>
             <div class="total__bar" aria-hidden="true"><i data-area="memory" style="flex:8"></i><i data-area="attention" style="flex:2.7"></i><i data-area="speed" style="flex:2"></i><i data-area="problem" style="flex:8"></i><i data-area="flex" style="flex:4"></i></div>

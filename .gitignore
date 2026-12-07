@@ -1,0 +1,4 @@
+# Locally installed agent skills (restore with: npx skills add https://github.com/Leonxlnx/taste-skill --skill design-taste-frontend)
+.agents/
+.claude/skills/
+.taste-skill/

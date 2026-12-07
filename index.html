@@ -53,37 +53,64 @@
   [data-area="speed"] { --area: var(--speed); } [data-area="problem"] { --area: var(--problem); } [data-area="flex"] { --area: var(--flex); }
   .area-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--area); flex: none; }
 
-  /* ---------- hero collage: game screens drawn in HTML, sized in container units ---------- */
-  .ly-collage { container-type: inline-size; }
+  /* ---------- hero slider: one exercise a slide, moved only by the visitor ---------- */
   .hero--triptych .hero__cta .btn.btn { height: 44px; font-size: 16px; padding-inline: 20px; }
-  .ly-collage .ly-piece { box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 24px 48px -24px rgb(0 0 0 / .35); background: #fff; color: #0b0b0b; }
-  .pc { padding: 3.2cqw; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2cqw; align-content: start; font: 400 max(13px, 1.9cqw)/1.3 var(--font-text); }
-  .pc-lbl { display: flex; align-items: center; gap: 1.2cqw; color: #666662; font-size: max(13px, 1.7cqw); }
-  .pc-lbl .area-dot { width: 1.4cqw; height: 1.4cqw; }
-  .pc-big { font: 500 4.8cqw/1 var(--font-display); letter-spacing: -0.04em; }
-  .pc-big small { font: 400 max(13px, 2.4cqw) var(--font-mono); color: #666662; margin-left: .8cqw; letter-spacing: 0; }
-  .pc-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: .8cqw; align-items: end; height: 8cqw; }
-  .pc-bars i { background: #ebebe8; border-radius: .4cqw; }
-  .pc-bars i.on { background: var(--p-accent); }
-  .pc-matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; }
-  .pc-matrix span { aspect-ratio: 1; border-radius: 1.2cqw; background: #f3f3f1; display: grid; place-items: center; }
-  .pc-matrix span.ask { background: #fdf0f6; outline: .3cqw dashed var(--p-accent); outline-offset: -.3cqw; color: #a00c56; font: 500 4cqw var(--font-mono); }
-  .pc-matrix svg { display: block; width: 62%; height: 62%; }
-  .pc-word { font: 500 12cqw/1 var(--font-display); letter-spacing: -0.03em; text-align: center; padding: 4cqw 0 2cqw; }
-  .pc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; }
-  .pc-keys span { border: 1px solid #e1e1de; border-radius: 99px; padding: 1.2cqw 0; text-align: center; font-size: max(13px, 1.8cqw); }
-  .pc-seq { display: flex; gap: 2cqw; font: 500 6cqw/1 var(--font-mono); letter-spacing: -0.02em; }
-  .pc-seq b { font-weight: 500; color: var(--p-accent); }
-  .pc-corsi { position: relative; aspect-ratio: 4 / 3; background: #f3f3f1; border-radius: 1.6cqw; }
-  .pc-corsi i { position: absolute; width: 15%; aspect-ratio: 1; border-radius: 1.4cqw; background: #fff; box-shadow: 0 .3cqw .8cqw rgb(0 0 0 / .1); }
-  .pc-corsi i.on { background: var(--memory); }
-  .pc-cue { justify-self: center; background: #0b0b0b; color: #fff; border-radius: 99px; padding: 1.2cqw 3cqw; font-size: max(13px, 2.2cqw); }
-  .ly-collage .pc-pad { background: var(--p-accent); color: #fff; display: grid; place-items: center; font: 500 4.4cqw/1 var(--font-display); letter-spacing: -0.03em; }
-  .pc-spark svg { width: 100%; height: 9cqw; color: var(--memory); }
-
+  .hs { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; height: 100%; }
+  .hs-viewport { overflow: clip; overflow-clip-margin: 0; clip-path: inset(-12px 0 -48px 0); flex: 0 1 auto; }
+  .hs-track { display: flex; gap: 0; transition: transform .5s cubic-bezier(.22,1,.36,1); touch-action: pan-y; }
+  .hs-slide { flex: 0 0 100%; min-width: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 16px; padding: 22px; border-radius: 20px;
+    background: #fff; color: #0b0b0b; text-decoration: none; aspect-ratio: 5 / 4; max-height: 560px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .06), 0 26px 34px -34px rgb(0 0 0 / .55); }
+  .hs-top { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #3d3d3a; }
+  .hs-stage { position: relative; display: grid; place-items: center; border-radius: 14px; overflow: hidden; container-type: size;
+    background: radial-gradient(120% 90% at 30% 20%, #e3e9de, #cdd6c6); min-height: 0; }
+  .hs-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .hs-foot > span:first-child { display: grid; gap: 2px; }
+  .hs-name { font: 500 26px/1.1 var(--font-display); letter-spacing: -0.02em; }
+  .hs-desc { font-size: 15px; color: #3d3d3a; }
+  .hs-play { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 99px; background: #0b0b0b; color: #fff; font-size: 15px; flex: none; transition: background-color .2s; }
+  .hs-play svg { width: 12px; height: 12px; transition: transform .2s; }
+  .hs-slide:hover .hs-play { background: var(--p-accent); } .hs-slide:hover .hs-play svg { transform: translateX(2px); }
+  .hs-slide:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 3px; }
+  .hs-ctrl { display: flex; align-items: center; justify-content: space-between; }
+  .hs-count { font: 400 13px var(--font-mono); color: #3d3d3a; } .hs-count b { font-weight: 400; color: #0b0b0b; }
+  .hs-btns { display: flex; gap: 8px; }
+  .hs-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line-strong, rgb(0 0 0 / .2)); background: #fff; color: #0b0b0b; display: grid; place-items: center; cursor: pointer; transition: background-color .2s, transform .1s; }
+  .hs-btn svg { width: 12px; height: 12px; }
+  .hs-btn:hover { background: #ebebe8; } .hs-btn:active { transform: scale(.94); }
+  .hs-btn:disabled { opacity: .35; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { .hs-track { transition: none; } }
+  /* the previews, sized to the stage */
+  .hs-corsi { position: relative; width: min(78cqw, 104cqh); aspect-ratio: 4 / 3; }
+  .hs-corsi i { position: absolute; width: 16%; aspect-ratio: 1; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .1); }
+  .hs-corsi i.on { background: var(--memory); }
+  .hs-words { display: grid; gap: 1.6cqh; justify-items: center; }
+  .hs-words span { background: #fff; border-radius: 99px; padding: .6cqh 4cqw; font-size: clamp(13px, 6cqh, 22px); box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
+  .hs-words span:nth-child(3) { color: var(--memory); }
+  .hs-svg { width: min(76cqw, 120cqh); height: auto; }
+  .hs-aim { width: min(46cqw, 60cqh); }
+  .hs-pad { width: 72cqw; height: 62cqh; border-radius: 14px; background: var(--p-accent); color: #fff; display: grid; place-items: center; font: 500 clamp(18px, 11cqh, 44px)/1 var(--font-display); letter-spacing: -0.03em; }
+  .hs-seq { display: flex; gap: 5cqw; font: 500 clamp(22px, 15cqh, 56px)/1 var(--font-mono); letter-spacing: -0.02em; }
+  .hs-seq b { color: #a00c56; font-weight: 500; }
+  .hs-mx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqh; width: 82cqh; aspect-ratio: 1; }
+  .hs-mx span { background: #fff; border-radius: 8px; display: grid; place-items: center; }
+  .hs-mx svg { width: 56%; height: 56%; }
+  .hs-mx span.ask { background: #fff; outline: 2px dashed #a00c56; outline-offset: -2px; color: #a00c56; font: 500 clamp(14px, 7cqh, 28px) var(--font-mono); }
+  .hs-stroop { display: grid; gap: 6cqh; justify-items: center; }
+  .hs-stroop p { font: 500 clamp(40px, 30cqh, 120px)/1 var(--font-display); letter-spacing: -0.03em; color: #1d4fa3; }
+  .hs-stroop div { display: flex; gap: 2cqw; }
+  .hs-stroop span { background: #fff; border-radius: 99px; padding: 1cqh 3.5cqw; font-size: clamp(12px, 5cqh, 18px); }
+  .hs-rule { display: grid; gap: 6cqh; justify-items: center; }
+  .hs-rule span { background: #0b0b0b; color: #fff; border-radius: 99px; padding: 1.2cqh 5cqw; font-size: clamp(13px, 6cqh, 20px); }
+  .hs-rule svg { width: 40cqh; height: 40cqh; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .hero--triptych .hs { grid-column: 6 / span 7; grid-row: 1 / span 3; } }
+  @media (max-width: 1023px) { .hs { height: auto; margin-block: var(--s-6); } .hs-slide { aspect-ratio: auto; height: min(56vh, 640px); } }
   @media (max-width: 639px) {
-    .ly-collage__set > .ly-piece:first-child { width: 49% !important; }
+    .hs-slide { height: min(42vh, 370px); padding: 16px; gap: 12px; }
+    .hs-name { font-size: 22px; } .hs-desc { display: none; }
+    .hs-btn { width: 44px; height: 44px; }
   }
+
   /* ---------- app-frame (sections-library.md, app-frame) ---------- */
   .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
   .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
@@ -131,12 +158,30 @@
   @media (prefers-reduced-motion: reduce) { .play__board i[data-n] { animation: none; } .play__board i[data-n="1"] { background: var(--memory); } }
 
   /* ---------- exercises: five areas across, two exercises down ---------- */
-  #exercises .panel { --p-h: 84px; }
-  .areas { margin-top: var(--s-5); row-gap: var(--s-5); }
-  .area > .grid { margin-top: var(--s-3); }
-  .area-head { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #3d3d3a; }
-  .area--total { display: flex; flex-direction: column; }
-  .total { flex: 1; margin-top: var(--s-3); border-radius: var(--r-md); background: var(--surface); padding: 24px; display: grid; align-content: center; gap: 16px; }
+  #exercises .panel { --p-h: 64px; }
+  .areas { margin-top: var(--s-4); row-gap: 16px; }
+  /* each area is its own tinted box, named in its colour, so the five read as five groups */
+  .area[data-area] { --tint: color-mix(in srgb, var(--area) 9%, #fbfbfa); background: var(--tint); border-radius: 20px; padding: 14px 16px 16px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--area) 22%, transparent); }
+  .area > .grid { margin-top: 10px; }
+  .area-head { display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: #3d3d3a; }
+  .area-name { font: 500 13px/1 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--area, #0b0b0b); }
+  .area-what { color: #3d3d3a; }
+  /* the preview panels take their area's colour as their lit ground */
+  .area[data-area] { --ground-bg: color-mix(in srgb, var(--area) 22%, #fff); --ground-surface: color-mix(in srgb, var(--area) 6%, #fff); --ground-accent: color-mix(in srgb, var(--area) 60%, #fff); }
+  /* an exercise: its preview on the left, name and time beside it */
+  .areas .ex.card { grid-template-columns: 120px minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 16px; align-items: center; height: 92px; }
+  .areas .ex.card > .panel { grid-column: 1; grid-row: 1 / span 2; margin: 0; --p-h: 92px; height: 92px; min-height: 0; }
+  .areas .ex .ex__name, .areas .ex .ex__meta { grid-column: 2; }
+  .areas { align-items: start; }
+  .ex .pv-pad { aspect-ratio: auto; height: 56%; max-width: 88%; white-space: nowrap; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+  .ex .pv-seq { font-size: 15px; gap: 5px; }
+  .ex .pv-rule { gap: 6px; } .ex .pv-rule i { width: 28px; height: 28px; } .ex .pv-rule span { font-size: 12px; padding: 2px 10px; }
+  .ex .pv-word { font-size: 28px; }
+  .areas .ex .ex__name { align-self: end; } .areas .ex .ex__meta { align-self: start; margin-top: 4px; }
+  .area--total { display: flex; flex-direction: column; padding: 14px 0 0; }
+  .area--total .area-name { color: #0b0b0b; }
+  .total { flex: 1; margin-top: 10px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--line, rgb(0 0 0 / .1)); padding: 24px; display: grid; align-content: center; gap: 16px; }
   .total__fig { font: 500 32px/1 var(--font-display); letter-spacing: -0.02em; }
   .total__bar { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; }
   .total__bar i { background: var(--area); }
@@ -151,11 +196,12 @@
   .ex .pv { width: auto; height: 78%; display: grid; place-items: center; }
   .ex .pv-corsi { aspect-ratio: 4 / 3; display: block; }
   .ex .pv-pad { aspect-ratio: 16 / 9; }
-  .ex .pv-mx { width: 84px; height: 84px; margin: 0; display: grid; place-items: stretch; }
+  .ex .pv-mx { width: 70px; height: 70px; gap: 3px; margin: 0; display: grid; place-items: stretch; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .ex .pv-mx span { min-height: 0; min-width: 0; }
   .ex .pv-seq { display: flex; }
   .ex .pv svg { width: auto; height: 100%; }
   .ex .pv-mx svg { height: 58%; }
-  .ex .pv-words { gap: 4px; } .ex .pv-words span { font-size: 12px; padding: 2px 10px; }
+  .ex .pv-words { gap: 4px; } .ex .pv-words span { font-size: 12px; padding: 2px 10px; } .ex .pv-words span:nth-child(3) { display: none; } .ex .pv-mx span { border-radius: 4px; }
   .pv { width: 76%; color: #0b0b0b; }
   .pv-corsi { position: relative; aspect-ratio: 4/3; }
   .pv-corsi i { position: absolute; width: 22%; aspect-ratio: 1; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
@@ -177,9 +223,9 @@
   .pv-rule i { width: 44px; height: 44px; border-radius: 6px; background: #e0752c; }
   .ex p:not(.ex__name) { display: none; }
   @media (max-width: 639px) {
-    .areas { row-gap: 32px; margin-top: 16px; } .area > .grid { row-gap: 8px; margin-top: 0; } .ex.card { height: 88px; } .area-head { padding-bottom: 6px; }
-    .ex.card { grid-template-columns: 120px 1fr; column-gap: 16px; align-items: center; align-content: center; }
-    .areas .ex.card > .panel { grid-column: 1; grid-row: 1 / span 2; margin: 0; --p-h: 88px; height: 88px; min-height: 0; }
+    .areas { row-gap: 12px; margin-top: 8px; } .area[data-area] { padding: 12px; } .area > .grid { row-gap: 8px; margin-top: 8px; } .areas .ex.card { height: 76px; } .area-head { flex-direction: column; gap: 4px; } .area-what { font-size: 13px; }
+    .ex.card { grid-template-columns: 112px 1fr; column-gap: 16px; align-items: center; align-content: center; }
+    .areas .ex.card > .panel { grid-column: 1; grid-row: 1 / span 2; margin: 0; --p-h: 76px; height: 76px; min-height: 0; }
     .ex .ex__name, .ex .ex__meta { grid-column: 2; }
     .ex .ex__name { align-self: end; font-size: 16px; } .ex .ex__meta { align-self: start; }
     .pv { width: 80%; } .pv-word { font-size: 20px; } .pv-seq { font-size: 12px; gap: 4px; } .pv-pad { font-size: 10px; }
@@ -188,6 +234,19 @@
     .total { padding: 16px; } .total__fig { font-size: 24px; }
     .rec td a { display: inline-flex; align-items: center; min-height: 44px; }
     .rec td { padding: 0; }
+  }
+  @media (min-width: 640px) and (max-width: 1279px) {
+    .areas .ex.card { height: 72px; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; } .areas .ex.card > .panel { --p-h: 72px; height: 72px; }
+    .areas .ex .ex__name { font-size: 16px; } .areas .ex .ex__meta { font-size: 12px; margin-top: 2px; }
+    .ex .pv-mx { width: 56px; height: 56px; } .ex .pv-word { font-size: 22px; } .ex .pv-seq { font-size: 12px; gap: 3px; } .ex .pv-pad { font-size: 11px; padding: 0 8px; }
+    .areas { row-gap: 10px; margin-top: 12px; } .area[data-area] { padding: 10px 14px 12px; } .area > .grid { margin-top: 6px; }
+    .area--total { padding-top: 10px; } .total { padding: 16px 20px; gap: 10px; } .total__fig { font-size: 26px; }
+  }
+  @media (min-width: 640px) and (max-width: 799px) {
+    .areas .ex.card { height: 64px; } .areas .ex.card > .panel { --p-h: 64px; height: 64px; }
+    #exercises .section-head h2 { font-size: 40px; }
+    .areas > .area.area { grid-column: auto / span 6; } #exercises .area > .grid { grid-template-columns: minmax(0, 1fr); row-gap: 8px; } #exercises .area > .grid > .ex { grid-column: 1; }
+    .area-head { flex-direction: column; gap: 4px; } .areas .ex.card { grid-template-columns: 96px minmax(0, 1fr); }
   }
   /* ---------- method ---------- */
   .mq-row { margin-top: var(--s-7); }
@@ -201,7 +260,7 @@
   @media (max-width: 639px) { #method .panel { --p-h: 180px; } }
 
   @media (min-width: 640px) and (max-width: 1023px) {
-    #exercises { --h: 2; } #exercises .panel { --p-h: 150px; }
+    #exercises .areas { row-gap: 12px; } .area[data-area] { padding: 12px 14px 14px; }
     .method-notes > .card.card { grid-column: auto / span 4; }
     #method .panel { --p-h: 150px; } .mv-rail { width: 92%; padding: 10px; font-size: 12px; gap: 4px; } .mv-rail p:nth-child(n+3) { display: none; }
   }
@@ -290,52 +349,67 @@
         <h1 id="hero-h">Ten short cognitive exercises</h1>
         <p class="hero__lead">Memory, attention, speed, reasoning and flexibility. Each takes 1 to 5 minutes in your browser, with no account.</p>
       </div>
-      <div class="ly-collage span-6 start-4" role="img" aria-label="Screens from Cogent exercises: a shape grid with a missing piece, a reaction time result, a colour word, a number sequence and a block sequence">
-        <div class="ly-collage__set is-on">
-          <div class="ly-piece pc" style="left: 0%; top: 14%; width: 56%">
-            <span class="pc-lbl"><i class="area-dot" data-area="problem"></i>Shape Logic · puzzle 6 of 10</span>
-            <div class="pc-matrix">
-              <span><svg><use href="#s-circle" fill="#0b0b0b"/></svg></span><span><svg><use href="#s-diamond" fill="#0b0b0b"/></svg></span><span><svg><use href="#s-tri" fill="#0b0b0b"/></svg></span>
-              <span><svg><use href="#s-tri" fill="none" stroke="#0b0b0b" stroke-width="3"/></svg></span><span><svg><use href="#s-circle" fill="none" stroke="#0b0b0b" stroke-width="3"/></svg></span><span><svg><use href="#s-diamond" fill="none" stroke="#0b0b0b" stroke-width="3"/></svg></span>
-              <span><svg><use href="#s-diamond" fill="#9a9a96"/></svg></span><span><svg><use href="#s-tri" fill="#9a9a96"/></svg></span><span class="ask">?</span>
-            </div>
+      <div class="hs span-6 start-4" role="region" aria-roledescription="carousel" aria-label="All ten exercises">
+        <div class="hs-viewport">
+          <div class="hs-track">
+          <a class="hs-slide" href="games/spatial-span.html" data-area="memory" role="group" aria-roledescription="slide" aria-label="1 of 10: Spatial Span">
+            <span class="hs-top"><i class="area-dot"></i>Memory · 3 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-corsi"><i style="left:6%;top:10%"></i><i class="on" style="left:38%;top:4%"></i><i style="left:72%;top:14%"></i><i style="left:18%;top:46%"></i><i class="on" style="left:54%;top:40%"></i><i style="left:82%;top:56%"></i><i style="left:6%;top:76%"></i><i style="left:42%;top:74%"></i></div></span>
+            <span class="hs-foot"><span><span class="hs-name">Spatial Span</span><span class="hs-desc">Repeat a sequence of lit blocks.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/word-recall.html" data-area="memory" role="group" aria-roledescription="slide" aria-label="2 of 10: Word Recall">
+            <span class="hs-top"><i class="area-dot"></i>Memory · 5 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-words"><span>harbour</span><span>violin</span><span>copper</span><span>meadow</span><span>lantern</span></div></span>
+            <span class="hs-foot"><span><span class="hs-name">Word Recall</span><span class="hs-desc">Hold a word list through a distraction.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/catch-nuggets.html" data-area="attention" role="group" aria-roledescription="slide" aria-label="3 of 10: Target Filter">
+            <span class="hs-top"><i class="area-dot"></i>Attention · 40 s</span>
+            <span class="hs-stage" aria-hidden="true"><svg class="hs-svg" viewBox="0 0 160 100"><circle cx="26" cy="20" r="9" fill="#b4532a"/><rect x="70" y="44" width="17" height="17" rx="1" fill="#b4532a"/><circle cx="130" cy="26" r="9" fill="none" stroke="#b4532a" stroke-width="3.5"/><circle cx="44" cy="78" r="9" fill="#b4532a"/><circle cx="116" cy="80" r="9" fill="#b4532a"/></svg></span>
+            <span class="hs-foot"><span><span class="hs-name">Target Filter</span><span class="hs-desc">Tap the targets, leave the lookalikes.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/spot-odd.html" data-area="attention" role="group" aria-roledescription="slide" aria-label="4 of 10: Odd One Out">
+            <span class="hs-top"><i class="area-dot"></i>Attention · 2 min</span>
+            <span class="hs-stage" aria-hidden="true"><svg class="hs-svg" viewBox="0 0 160 100"><g fill="#0b0b0b"><circle cx="20" cy="20" r="10"/><circle cx="60" cy="20" r="10"/><circle cx="100" cy="20" r="10"/><circle cx="140" cy="20" r="10"/><circle cx="20" cy="50" r="10"/><circle cx="60" cy="50" r="10"/><circle cx="140" cy="50" r="10"/><circle cx="20" cy="80" r="10"/><circle cx="60" cy="80" r="10"/><circle cx="100" cy="80" r="10"/><circle cx="140" cy="80" r="10"/></g><circle cx="100" cy="50" r="10" fill="#b4532a"/></svg></span>
+            <span class="hs-foot"><span><span class="hs-name">Odd One Out</span><span class="hs-desc">Find the one item that differs.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/reaction-time.html" data-area="speed" role="group" aria-roledescription="slide" aria-label="5 of 10: Reaction Time">
+            <span class="hs-top"><i class="area-dot"></i>Speed · 1 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-pad">Press now</div></span>
+            <span class="hs-foot"><span><span class="hs-name">Reaction Time</span><span class="hs-desc">Press the moment the panel changes.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/aim-trainer.html" data-area="speed" role="group" aria-roledescription="slide" aria-label="6 of 10: Aim Trainer">
+            <span class="hs-top"><i class="area-dot"></i>Speed · 1 min</span>
+            <span class="hs-stage" aria-hidden="true"><svg class="hs-svg hs-aim" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#d0106f"/><circle cx="20" cy="20" r="14" fill="#fff"/><circle cx="20" cy="20" r="10" fill="#d0106f"/><circle cx="20" cy="20" r="6" fill="#fff"/><circle cx="20" cy="20" r="3" fill="#d0106f"/></svg></span>
+            <span class="hs-foot"><span><span class="hs-name">Aim Trainer</span><span class="hs-desc">Hit thirty targets as they shrink.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/number-patterns.html" data-area="problem" role="group" aria-roledescription="slide" aria-label="7 of 10: Number Patterns">
+            <span class="hs-top"><i class="area-dot"></i>Reasoning · 4 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-seq"><span>2</span><span>5</span><span>11</span><span>23</span><b>?</b></div></span>
+            <span class="hs-foot"><span><span class="hs-name">Number Patterns</span><span class="hs-desc">Find the rule and the next number.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/shape-logic.html" data-area="problem" role="group" aria-roledescription="slide" aria-label="8 of 10: Shape Logic">
+            <span class="hs-top"><i class="area-dot"></i>Reasoning · 4 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-mx"><span><svg viewBox="0 0 40 40"><use href="#s-circle"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-diamond"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-tri"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-tri" fill="none" stroke="#0b0b0b" stroke-width="3"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-circle" fill="none" stroke="#0b0b0b" stroke-width="3"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-diamond" fill="none" stroke="#0b0b0b" stroke-width="3"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-diamond" fill="#9a9a96"/></svg></span><span><svg viewBox="0 0 40 40"><use href="#s-tri" fill="#9a9a96"/></svg></span><span class="ask">?</span></div></span>
+            <span class="hs-foot"><span><span class="hs-name">Shape Logic</span><span class="hs-desc">Fill the gap in a three by three grid.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/colour-word.html" data-area="flex" role="group" aria-roledescription="slide" aria-label="9 of 10: Colour–Word">
+            <span class="hs-top"><i class="area-dot"></i>Flexibility · 2 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-stroop"><p>RED</p><div><span>Red</span><span>Blue</span><span>Green</span><span>Yellow</span></div></div></span>
+            <span class="hs-foot"><span><span class="hs-name">Colour–Word</span><span class="hs-desc">Name the colour the word is printed in.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
+          <a class="hs-slide" href="games/rule-switch.html" data-area="flex" role="group" aria-roledescription="slide" aria-label="10 of 10: Rule Switch">
+            <span class="hs-top"><i class="area-dot"></i>Flexibility · 2 min</span>
+            <span class="hs-stage" aria-hidden="true"><div class="hs-rule"><span>Colour</span><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e0752c"/></svg></div></span>
+            <span class="hs-foot"><span><span class="hs-name">Rule Switch</span><span class="hs-desc">Sort by shape or colour as the cue says.</span></span><span class="hs-play">Play<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          </a>
           </div>
-          <div class="ly-piece pc" style="left: 50%; top: 58%; width: 46%">
-            <span class="pc-lbl"><i class="area-dot" data-area="speed"></i>Reaction Time · median</span>
-            <p class="pc-big">231<small>ms</small></p>
-            <div class="pc-bars"><i style="height:62%"></i><i style="height:58%"></i><i style="height:74%"></i><i style="height:55%"></i><i class="on" style="height:52%"></i><i style="height:66%"></i><i style="height:60%"></i><i style="height:57%"></i></div>
-          </div>
-          <div class="ly-piece pc-pad" style="left: 62%; top: 18%; width: 34%; height: 30%">Press now</div>
         </div>
-        <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece pc" style="left: 0%; top: 12%; width: 60%">
-            <span class="pc-lbl"><i class="area-dot" data-area="flex"></i>Colour–Word · trial 17 of 40</span>
-            <p class="pc-word" style="color:#1d4fa3">RED</p>
-            <div class="pc-keys"><span>Red</span><span>Blue</span><span>Green</span><span>Yellow</span></div>
-          </div>
-          <div class="ly-piece pc" style="left: 44%; top: 62%; width: 56%">
-            <span class="pc-lbl"><i class="area-dot" data-area="problem"></i>Number Patterns · level 2</span>
-            <div class="pc-seq"><span>2</span><span>5</span><span>11</span><span>23</span><b>?</b></div>
-          </div>
-          <div class="ly-piece pc" style="left: 66%; top: 8%; width: 30%">
-            <span class="pc-cue">Colour</span>
-            <svg viewBox="0 0 40 40" style="width:46%;justify-self:center"><circle cx="20" cy="20" r="18" fill="#e0752c"/></svg>
-          </div>
-        </div>
-        <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece pc" style="left: 0%; top: 12%; width: 62%">
-            <span class="pc-lbl"><i class="area-dot" data-area="memory"></i>Spatial Span · watch five</span>
-            <div class="pc-corsi"><i style="left:8%;top:12%"></i><i class="on" style="left:40%;top:8%"></i><i style="left:74%;top:18%"></i><i style="left:20%;top:46%"></i><i style="left:56%;top:42%"></i><i class="on" style="left:10%;top:76%"></i><i style="left:44%;top:72%"></i><i style="left:76%;top:62%"></i></div>
-          </div>
-          <div class="ly-piece pc" style="left: 52%; top: 56%; width: 44%">
-            <span class="pc-lbl"><i class="area-dot" data-area="memory"></i>Your record · Spatial Span</span>
-            <p class="pc-big">6<small>span best</small></p>
-            <div class="pc-spark"><svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="4,34 40,30 76,30 112,20 148,22 196,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
-          </div>
-          <div class="ly-piece pc" style="left: 68%; top: 10%; width: 28%">
-            <span class="pc-lbl"><i class="area-dot" data-area="attention"></i>Target Filter</span>
-            <svg viewBox="0 0 100 60"><circle cx="18" cy="16" r="7" fill="#b4532a"/><rect x="44" y="30" width="13" height="13" fill="#b4532a"/><circle cx="80" cy="22" r="7" fill="none" stroke="#b4532a" stroke-width="2.5"/><circle cx="30" cy="48" r="7" fill="#b4532a"/></svg>
-          </div>
+        <div class="hs-ctrl">
+          <span class="hs-count" aria-live="polite"><b>01</b> / 10</span>
+          <span class="hs-btns">
+            <button class="hs-btn" type="button" data-hs="prev" aria-label="Previous exercise"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="hs-btn" type="button" data-hs="next" aria-label="Next exercise"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </span>
         </div>
       </div>
       <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#exercises">Choose an exercise</a></div>
@@ -410,7 +484,7 @@
       </div>
       <div class="grid areas">
         <div class="area span-6" data-area="memory">
-          <p class="area-head"><i class="area-dot"></i>Memory</p>
+          <p class="area-head"><span class="area-name">Memory</span><span class="area-what">Hold on to what you saw or heard</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/spatial-span.html">
             <p class="ex__name">Spatial Span</p><p>Repeat a sequence of lit blocks.</p><span class="ex__meta">3 min · span</span>
@@ -423,7 +497,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="attention">
-          <p class="area-head"><i class="area-dot"></i>Attention</p>
+          <p class="area-head"><span class="area-name">Attention</span><span class="area-what">Pick out what matters, ignore the rest</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/catch-nuggets.html">
             <p class="ex__name">Target Filter</p><p>Tap the targets, leave the lookalikes.</p><span class="ex__meta">40 s · points</span>
@@ -436,7 +510,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="speed">
-          <p class="area-head"><i class="area-dot"></i>Speed</p>
+          <p class="area-head"><span class="area-name">Speed</span><span class="area-what">React and move as fast as you can</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/reaction-time.html">
             <p class="ex__name">Reaction Time</p><p>Press the moment the panel changes.</p><span class="ex__meta">1 min · ms</span>
@@ -449,7 +523,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="problem">
-          <p class="area-head"><i class="area-dot"></i>Reasoning</p>
+          <p class="area-head"><span class="area-name">Reasoning</span><span class="area-what">Find the hidden rule</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/number-patterns.html">
             <p class="ex__name">Number Patterns</p><p>Find the rule and the next number.</p><span class="ex__meta">4 min · points</span>
@@ -466,7 +540,7 @@
           </div>
         </div>
         <div class="area span-6" data-area="flex">
-          <p class="area-head"><i class="area-dot"></i>Flexibility</p>
+          <p class="area-head"><span class="area-name">Flexibility</span><span class="area-what">Switch rules without slipping</span></p>
           <div class="grid">
             <a class="card card--open ex span-6" href="games/colour-word.html">
             <p class="ex__name">Colour–Word</p><p>Name the colour the word is printed in.</p><span class="ex__meta">2 min · points</span>
@@ -479,7 +553,7 @@
           </div>
         </div>
         <div class="area span-6 area--total">
-          <p class="area-head">All ten in one sitting</p>
+          <p class="area-head"><span class="area-name">All ten in one sitting</span></p>
           <div class="total">
             <p class="total__fig">About 25 minutes</p>
             <div class="total__bar" aria-hidden="true"><i data-area="memory" style="flex:8"></i><i data-area="attention" style="flex:2.7"></i><i data-area="speed" style="flex:2"></i><i data-area="problem" style="flex:8"></i><i data-area="flex" style="flex:4"></i></div>
@@ -636,6 +710,37 @@
     if (confirm('Clear every saved score on this device?')) { Cogent.resetAll(); render(); }
   });
   render();
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var root = document.querySelector('.hs'); if (!root) return;
+  var track = root.querySelector('.hs-track'), slides = [].slice.call(track.children);
+  var prev = root.querySelector('[data-hs="prev"]'), next = root.querySelector('[data-hs="next"]'), count = root.querySelector('.hs-count b');
+  var i = 0, n = slides.length;
+  function go(k) {
+    i = Math.max(0, Math.min(n - 1, k));
+    track.style.transform = 'translateX(' + (-100 * i) + '%)';
+    slides.forEach(function (s, j) { var on = j === i; s.setAttribute('aria-hidden', on ? 'false' : 'true'); s.tabIndex = on ? 0 : -1; s.inert = !on; });
+    count.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
+    prev.disabled = i === 0; next.disabled = i === n - 1;
+  }
+  prev.addEventListener('click', function () { go(i - 1); });
+  next.addEventListener('click', function () { go(i + 1); });
+  root.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { go(i - 1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { go(i + 1); e.preventDefault(); }
+  });
+  // a swipe on touch: a sideways drag of 40px or more turns the slide (a tap still opens the exercise)
+  var x0 = null, y0 = 0, moved = false;
+  track.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; moved = false; });
+  track.addEventListener('pointerup', function (e) {
+    if (x0 === null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; go(i + (dx < 0 ? 1 : -1)); }
+  });
+  track.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
+  go(0);
 })();
 </script>
 <script type="module" src="assets/system.js"></script>

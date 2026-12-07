@@ -28,11 +28,14 @@
     try { localStorage.setItem(PREFIX + id, JSON.stringify(data)); } catch (e) {}
   }
 
-  /** Record a finished session. Returns { isBest, prevBest, data }. */
-  function record(id, score) {
+  /** Record a finished session. Returns { isBest, prevBest, data }.
+      opts.lower: a smaller score is better (milliseconds). */
+  function record(id, score, opts) {
     var data = read(id);
+    var lower = !!(opts && opts.lower);
+    data.lower = lower;
     var prevBest = data.best;
-    var isBest = prevBest === null || score > prevBest;
+    var isBest = prevBest === null || (lower ? score < prevBest : score > prevBest);
     if (isBest) data.best = score;
     data.sessions += 1;
     data.last = Date.now();

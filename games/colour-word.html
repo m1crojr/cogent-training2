@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colour–Word — Cogent</title>
+<meta name="description" content="Name the ink colour, not the word. Forty trials of the classic colour-word interference task.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Colour–Word ---------- */
+  :root { --c-red: #d22f2f; --c-blue: #1f5fbf; --c-green: #1f8a3d; --c-yellow: #d9a100; }
+  @media (prefers-color-scheme: dark) { :root { --c-red: #ff5c5c; --c-blue: #5b95ff; --c-green: #3fc46a; --c-yellow: #ffd03d; } }
+  .board { min-height: 400px; flex-direction: column; }
+  .stim {
+    font-size: clamp(64px, 12vw, 120px); font-weight: 500; letter-spacing: -.045em; line-height: 1;
+    min-height: 1.2em; display: grid; place-items: center;
+  }
+  .stim.fix { color: var(--ink-3); font-family: var(--font-mono); font-weight: 400; font-size: 40px; }
+  .stim.flash { animation: flash-bad .35s ease-out; }
+  @keyframes flash-bad { 0% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } 100% { transform: none; } }
+  .answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .ans {
+    position: relative; height: 64px; border-radius: var(--radius); cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 16px; font-weight: 500;
+    box-shadow: 0 1px 2px rgba(11,11,11,.05);
+    transition: border-color .12s, transform .12s var(--ease-out), background-color .12s;
+  }
+  .ans:hover:not(:disabled) { border-color: var(--line-strong); }
+  .ans:active:not(:disabled), .ans.is-press { transform: scale(.97); background: var(--sunken); }
+  .ans:disabled { cursor: default; opacity: .55; }
+  .ans i { width: 14px; height: 14px; border-radius: 50%; background: var(--sw); }
+  .ans .k { position: absolute; top: 6px; left: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); font-weight: 400; }
+  .feedback { min-height: 22px; font-size: 14px; color: var(--ink-3); text-align: center; }
+  @media (max-width: 520px) { .answers { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body class="game" data-domain="flexibility">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Colour–Word</div>
+  <span class="topbar-meta">Flexibility · Stroop interference</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Colour–Word</h1>
+        <p class="stage-lede">A colour name appears in coloured ink. Answer with the ink colour, not the word.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Trial</div><div class="stat-value"><span id="hudN">0</span><span style="color:var(--ink-3)">/40</span></div></div>
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+      <div class="stat"><div class="stat-label">Errors</div><div class="stat-value bad" id="hudErr">0</div></div>
+      <div class="stat"><div class="stat-label">Last</div><div class="stat-value" id="hudRt">—</div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+
+    <div class="board" id="board">
+      <div class="stim" id="stim" aria-live="off">
+        <span style="font-size:16px;color:var(--ink-3);letter-spacing:0;font-weight:400">Press Start. The word appears where this line is.</span>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Accuracy</div><div class="stat-value good" id="resAcc">0%</div></div>
+          <div><div class="stat-label">Matching</div><div class="stat-value" id="resCon">—</div></div>
+          <div><div class="stat-label">Clashing</div><div class="stat-value" id="resInc">—</div></div>
+          <div><div class="stat-label">Interference</div><div class="stat-value" id="resCost">—</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="answers" id="answers" role="group" aria-label="Ink colour">
+      <button class="ans" type="button" data-c="red" style="--sw:var(--c-red)" disabled><span class="k">1</span><i></i>Red</button>
+      <button class="ans" type="button" data-c="blue" style="--sw:var(--c-blue)" disabled><span class="k">2</span><i></i>Blue</button>
+      <button class="ans" type="button" data-c="green" style="--sw:var(--c-green)" disabled><span class="k">3</span><i></i>Green</button>
+      <button class="ans" type="button" data-c="yellow" style="--sw:var(--c-yellow)" disabled><span class="k">4</span><i></i>Yellow</button>
+    </div>
+
+    <div class="stage-foot">
+      <p class="feedback" id="feedback">Keys <span class="kbd">1</span>–<span class="kbd">4</span> answer, in the order of the buttons.</p>
+      <button class="btn" type="button" id="startBtn" data-action="start">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>A word such as “Blue” appears, printed in one of four inks.</li>
+        <li>Answer with the ink. “Blue” in red ink is red.</li>
+        <li>Half the trials match, half clash. Clashing ones are slower for everyone.</li>
+        <li>Forty trials, three seconds each at most.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Measures</h2>
+      <dl class="facts">
+        <dt>Ability</dt><dd>Inhibitory control</dd>
+        <dt>Interference</dt><dd>Clashing minus matching</dd>
+        <dt>Typical cost</dt><dd class="num">50–150 ms</dd>
+      </dl>
+    </section>
+    <section data-record="colour-word" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$, wait = Cogent.wait, shuffle = Cogent.shuffle;
+
+  var COLOURS = ['red', 'blue', 'green', 'yellow'];
+  var LABEL = { red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' };
+  var TRIALS = 40, LIMIT = 3000, FIX_MS = 450;
+
+  var stim = $('#stim'), board = $('#board'), result = $('#result'), startBtn = $('#startBtn');
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.ans'));
+  var s = null;
+
+  function buildTrials() {
+    var list = [];
+    for (var i = 0; i < TRIALS / 2; i++) {
+      var c = COLOURS[i % 4];
+      list.push({ word: c, ink: c, con: true });
+      var others = COLOURS.filter(function (x) { return x !== c; });
+      list.push({ word: others[i % 3], ink: c, con: false });
+    }
+    // Shuffle, then break up runs of the same ink so the answer never repeats three times.
+    list = shuffle(list);
+    for (var k = 2; k < list.length; k++) {
+      if (list[k].ink === list[k - 1].ink && list[k].ink === list[k - 2].ink) {
+        var j = (k + 3) % list.length; var t = list[k]; list[k] = list[j]; list[j] = t;
+      }
+    }
+    return list;
+  }
+
+  function fresh() { return { list: buildTrials(), i: 0, score: 0, err: 0, slow: 0, con: [], inc: [], live: false, t0: 0, resolve: null }; }
+  function hud(rt) {
+    $('#hudN').textContent = s.i; $('#hudScore').textContent = s.score; $('#hudErr').textContent = s.err + s.slow;
+    if (rt !== undefined) $('#hudRt').textContent = rt === null ? '—' : rt;
+    $('#meter').style.width = (s.i / TRIALS * 100) + '%';
+  }
+  function enable(on) { btns.forEach(function (b) { b.disabled = !on; }); }
+
+  async function start() {
+    if (s && s.live) return;
+    s = fresh();
+    result.classList.remove('is-open');
+    startBtn.hidden = true;
+    hud(null);
+    stim.innerHTML = '';
+    await Cogent.countdown(board);
+    s.live = true;
+    enable(true);
+    run();
+  }
+
+  async function run() {
+    var me = s;
+    while (me.i < TRIALS && me === s) {
+      var t = me.list[me.i];
+      stim.className = 'stim fix'; stim.textContent = '+';
+      await wait(FIX_MS);
+      stim.className = 'stim';
+      stim.style.color = 'var(--c-' + t.ink + ')';
+      stim.textContent = LABEL[t.word];
+      var got = await new Promise(function (res) {
+        me.resolve = res;
+        me.t0 = performance.now();
+        me.timer = setTimeout(function () { res(null); }, LIMIT);
+      });
+      clearTimeout(me.timer);
+      me.resolve = null;
+      me.i++;
+      if (got === null) {
+        me.slow++;
+        $('#feedback').textContent = 'Too slow. Answer within three seconds.';
+        hud(null);
+      } else if (got.c === t.ink) {
+        (t.con ? me.con : me.inc).push(got.rt);
+        me.score += Math.max(10, Math.round(120 - got.rt / 15));
+        $('#feedback').textContent = '';
+        hud(got.rt);
+      } else {
+        me.err++;
+        stim.classList.add('flash');
+        $('#feedback').textContent = 'That was the word. The ink was ' + LABEL[t.ink].toLowerCase() + '.';
+        hud(got.rt);
+        await wait(500);
+      }
+      stim.style.color = '';
+    }
+    if (me === s) end();
+  }
+
+  function respond(c, btn) {
+    if (!s || !s.resolve) return;
+    var rt = Math.round(performance.now() - s.t0);
+    if (btn) { btn.classList.add('is-press'); setTimeout(function () { btn.classList.remove('is-press'); }, 120); }
+    s.resolve({ c: c, rt: rt });
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { respond(b.dataset.c, b); }); });
+  document.addEventListener('keydown', function (e) {
+    var k = parseInt(e.key, 10);
+    if (k >= 1 && k <= 4 && s && s.resolve) { e.preventDefault(); respond(COLOURS[k - 1], btns[k - 1]); }
+  });
+
+  function end() {
+    s.live = false;
+    enable(false);
+    stim.className = 'stim'; stim.textContent = '';
+    var correct = s.con.length + s.inc.length;
+    var acc = Math.round(correct / TRIALS * 100);
+    var mc = Cogent.median(s.con), mi = Cogent.median(s.inc);
+    var rec = Cogent.record('colour-word', s.score);
+    $('#resScore').textContent = s.score;
+    $('#resAcc').textContent = acc + '%';
+    $('#resCon').textContent = s.con.length ? mc + ' ms' : '—';
+    $('#resInc').textContent = s.inc.length ? mi + ' ms' : '—';
+    var cost = s.con.length && s.inc.length ? mi - mc : null;
+    $('#resCost').textContent = cost === null ? '—' : (cost > 0 ? '+' : '') + cost + ' ms';
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.err >= 6) note = s.err + ' times the word won over the ink. Let your eyes go slightly out of focus on the letters and answer the colour.';
+    else if (cost !== null && cost > 150) note = 'Clashing words cost you ' + cost + ' ms each. That gap is what this task trains, and it shrinks with practice.';
+    else note = 'Clashing words cost you ' + (cost === null ? 'little' : cost + ' ms') + ' over matching ones, with ' + acc + '% accuracy.';
+    $('#resNote').innerHTML = note;
+    $('#feedback').innerHTML = 'Keys <span class="kbd">1</span>–<span class="kbd">4</span> answer, in the order of the buttons.';
+    result.classList.add('is-open');
+  }
+
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+})();
+</script>
+</body>
+</html>

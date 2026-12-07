@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Patterns — Cogent</title>
+<meta name="description" content="Work out the rule behind each number sequence and pick the next number. Twelve sequences, harder as you go.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Number Patterns ---------- */
+  .board { min-height: 440px; }
+  .view { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .seq { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .term {
+    min-width: 72px; height: 72px; padding: 0 14px; border-radius: var(--radius);
+    display: grid; place-items: center;
+    background: var(--paper); border: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: clamp(20px, 3vw, 28px); font-weight: 500; letter-spacing: -.03em;
+    animation: term-in .35s var(--ease-out) both;
+  }
+  .term:nth-child(2) { animation-delay: .04s; } .term:nth-child(3) { animation-delay: .08s; }
+  .term:nth-child(4) { animation-delay: .12s; } .term:nth-child(5) { animation-delay: .16s; }
+  .term:nth-child(6) { animation-delay: .2s; }
+  @keyframes term-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .term.ask { border: 1.5px dashed var(--action); color: var(--action); background: color-mix(in srgb, var(--action) 5%, var(--surface)); }
+  .term.ask.is-good { border-style: solid; border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 10%, var(--surface)); }
+  .term.ask.is-bad  { border-style: solid; border-color: var(--bad); color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+
+  .options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(100%, 520px); }
+  .opt {
+    position: relative; height: 60px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--surface);
+    font-family: var(--font-mono); font-size: 20px; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(11,11,11,.05);
+    transition: border-color .15s, background-color .15s, transform .15s var(--ease-out);
+  }
+  .opt:hover:not(:disabled) { border-color: var(--line-strong); transform: translateY(-1px); }
+  .opt:active:not(:disabled) { transform: scale(.97); }
+  .opt:disabled { cursor: default; }
+  .opt .k { position: absolute; top: 6px; left: 8px; font-size: 10px; color: var(--ink-3); }
+  .opt.is-good { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+  .opt.is-bad  { border-color: var(--bad);  color: var(--bad);  background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+  .rule { min-height: 48px; text-align: center; max-width: 46ch; color: var(--ink-2); font-size: 15px; }
+  .rule b { font-weight: 500; color: var(--ink); }
+  .level { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 520px) {
+    .options { grid-template-columns: repeat(2, 1fr); }
+    .term { min-width: 52px; height: 56px; padding: 0 10px; }
+  }
+</style>
+</head>
+<body class="game" data-domain="problem">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Number Patterns</div>
+  <span class="topbar-meta">Reasoning · Series completion</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Number Patterns</h1>
+        <p class="stage-lede">Each row of numbers follows a rule. Work it out and pick the number that comes next.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Sequence</div><div class="stat-value"><span id="hudN">0</span><span style="color:var(--ink-3)">/12</span></div></div>
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+      <div class="stat"><div class="stat-label">Correct</div><div class="stat-value good" id="hudOk">0</div></div>
+      <div class="stat"><div class="stat-label">Level</div><div class="stat-value" id="hudLevel">1</div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+
+    <div class="board">
+      <div class="view" id="view">
+        <p class="rule">Twelve sequences in three levels: steady steps, then changing steps, then two rules at once.</p>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Correct</div><div class="stat-value good" id="resOk">0/12</div></div>
+          <div><div class="stat-label">Median time</div><div class="stat-value" id="resMed">—</div></div>
+          <div><div class="stat-label">Level 3</div><div class="stat-value" id="resL3">0/4</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <p class="hint">Keys <span class="kbd">1</span>–<span class="kbd">4</span> pick an answer. <span class="kbd">Enter</span> moves on.</p>
+      <button class="btn" type="button" id="mainBtn">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Five numbers appear, then a gap.</li>
+        <li>Find the rule that links them and pick the next number.</li>
+        <li>After each answer the rule is shown, right or wrong.</li>
+        <li>Levels change every four sequences.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Scoring</h2>
+      <dl class="facts">
+        <dt>Correct</dt><dd class="num">+50</dd>
+        <dt>Speed bonus</dt><dd class="num">up to +50</dd>
+        <dt>Wrong</dt><dd class="num">0</dd>
+      </dl>
+    </section>
+    <section data-record="number-patterns" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$, shuffle = Cogent.shuffle;
+  function r(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  // ---------- Generators: each returns six terms; the sixth is the answer ----------
+  var GEN = {
+    1: [
+      function () { var a = r(2, 24), k = r(3, 9); return { t: series(6, function (i) { return a + i * k; }), rule: 'Each number is <b>' + k + ' more</b> than the one before.' }; },
+      function () { var a = r(70, 99), k = r(3, 9); return { t: series(6, function (i) { return a - i * k; }), rule: 'Each number is <b>' + k + ' less</b> than the one before.' }; },
+      function () { var a = r(1, 4), m = pick([2, 3]); return { t: series(6, function (i) { return a * Math.pow(m, i); }), rule: 'Each number is <b>' + (m === 2 ? 'doubled' : 'multiplied by 3') + '</b>.' }; },
+      function () { var a = r(5, 15), k = r(11, 25); return { t: series(6, function (i) { return a + i * k; }), rule: 'Each number is <b>' + k + ' more</b> than the one before.' }; }
+    ],
+    2: [
+      function () { var a = r(1, 12), d = r(1, 4); var t = [a]; for (var i = 0; i < 5; i++) t.push(t[i] + d + i); return { t: t, rule: 'The gap <b>grows by one</b> each time: +' + d + ', +' + (d + 1) + ', +' + (d + 2) + ' and so on.' }; },
+      function () { var a = r(10, 30), p = r(4, 9), q = r(1, p - 1); var t = [a]; for (var i = 0; i < 5; i++) t.push(t[i] + (i % 2 ? -q : p)); return { t: t, rule: '<b>Add ' + p + ', then take away ' + q + '</b>, in turn.' }; },
+      function () { var n = r(1, 6); return { t: series(6, function (i) { return (n + i) * (n + i); }), rule: '<b>Square numbers</b>: ' + n + '×' + n + ', ' + (n + 1) + '×' + (n + 1) + ' and so on.' }; },
+      function () { var a = r(1, 4); var t = [a]; for (var i = 0; i < 5; i++) t.push(t[i] * 2 + 1); return { t: t, rule: '<b>Double it, then add one</b>.' }; }
+    ],
+    3: [
+      function () { var a = r(1, 5), b = a + r(1, 5); var t = [a, b]; for (var i = 2; i < 6; i++) t.push(t[i - 1] + t[i - 2]); return { t: t, rule: 'Each number is <b>the two before it added together</b>.' }; },
+      function () { var a = r(2, 12), k = r(2, 6), b = r(40, 70), j = r(3, 8); var t = []; for (var i = 0; i < 3; i++) { t.push(a + i * k); t.push(b - i * j); } return { t: t, rule: '<b>Two sequences take turns</b>: one goes up by ' + k + ', the other down by ' + j + '.' }; },
+      function () { var a = r(1, 9), d = r(1, 3); var t = [a]; for (var i = 0; i < 5; i++) t.push(t[i] + d * Math.pow(2, i)); return { t: t, rule: 'The gap <b>doubles</b> each time: +' + d + ', +' + d * 2 + ', +' + d * 4 + ' and so on.' }; },
+      function () { var a = r(2, 4); var t = [a]; for (var i = 0; i < 5; i++) t.push(t[i] * 3 - 2); return { t: t, rule: '<b>Multiply by 3, then take away 2</b>.' }; },
+      function () { var a = r(2, 6), p = r(2, 3), q = r(1, 5); var t = [a]; for (var i = 0; i < 5; i++) t.push(i % 2 ? t[i] + q : t[i] * p); return { t: t, rule: '<b>Multiply by ' + p + ', then add ' + q + '</b>, in turn.' }; }
+    ]
+  };
+  function series(n, f) { var out = []; for (var i = 0; i < n; i++) out.push(f(i)); return out; }
+
+  function makeProblem(level) {
+    var p = pick(GEN[level])();
+    var ans = p.t[5], last = p.t[4], prev = p.t[3];
+    var cands = [ans + 1, ans - 1, ans + 2, ans - 2, last + (last - prev), ans + (ans - last), ans - (ans - last) / 2, ans + 10, ans - 10, ans * 2, Math.round(ans * 1.5)];
+    var opts = [ans];
+    shuffle(cands).forEach(function (c) {
+      c = Math.round(c);
+      if (opts.length < 4 && c > 0 && opts.indexOf(c) < 0) opts.push(c);
+    });
+    while (opts.length < 4) { var x = ans + r(3, 20); if (opts.indexOf(x) < 0) opts.push(x); }
+    return { shown: p.t.slice(0, 5), ans: ans, rule: p.rule, opts: shuffle(opts), level: level };
+  }
+
+  // ---------- Session ----------
+  var TOTAL = 12;
+  var view = $('#view'), mainBtn = $('#mainBtn'), result = $('#result');
+  var s = null, mainAction = null, answering = false;
+
+  function fresh() { return { n: 0, score: 0, ok: 0, okL3: 0, rts: [], p: null, t0: 0 }; }
+  function levelFor(n) { return n <= 4 ? 1 : n <= 8 ? 2 : 3; }
+  function setMain(label, fn) { mainAction = fn; mainBtn.hidden = !label; if (label) mainBtn.textContent = label; }
+  function hud() {
+    $('#hudN').textContent = s.n; $('#hudScore').textContent = s.score; $('#hudOk').textContent = s.ok;
+    $('#hudLevel').textContent = levelFor(Math.max(1, s.n));
+    $('#meter').style.width = (s.n / TOTAL * 100) + '%';
+  }
+
+  function start() { s = fresh(); result.classList.remove('is-open'); next(); }
+
+  function next() {
+    s.n++;
+    var p = s.p = makeProblem(levelFor(s.n));
+    hud();
+    view.innerHTML =
+      '<span class="level">Level ' + p.level + ' · sequence ' + s.n + ' of ' + TOTAL + '</span>' +
+      '<div class="seq" aria-label="Sequence">' + p.shown.map(function (v) { return '<span class="term">' + v + '</span>'; }).join('') +
+      '<span class="term ask" id="ask" aria-label="Next number">?</span></div>' +
+      '<div class="options">' + p.opts.map(function (o, i) { return '<button class="opt" type="button" data-v="' + o + '"><span class="k">' + (i + 1) + '</span>' + o + '</button>'; }).join('') + '</div>' +
+      '<p class="rule" id="rule" aria-live="polite"></p>';
+    view.querySelectorAll('.opt').forEach(function (b) { b.addEventListener('click', function () { answer(b); }); });
+    setMain(null);
+    answering = true;
+    s.t0 = performance.now();
+  }
+
+  function answer(btn) {
+    if (!answering) return;
+    answering = false;
+    var rt = performance.now() - s.t0;
+    var v = Number(btn.dataset.v), ok = v === s.p.ans;
+    view.querySelectorAll('.opt').forEach(function (b) { b.disabled = true; if (Number(b.dataset.v) === s.p.ans) b.classList.add('is-good'); });
+    var ask = $('#ask');
+    ask.textContent = s.p.ans;
+    ask.classList.add(ok ? 'is-good' : 'is-bad');
+    if (ok) {
+      var pts = 50 + Math.max(0, Math.round(50 - rt / 200));
+      s.score += pts; s.ok++; if (s.p.level === 3) s.okL3++;
+      s.rts.push(rt);
+      $('#rule').innerHTML = '+' + pts + ' · ' + s.p.rule;
+    } else {
+      btn.classList.add('is-bad');
+      $('#rule').innerHTML = 'The answer is ' + s.p.ans + '. ' + s.p.rule;
+    }
+    hud();
+    setMain(s.n < TOTAL ? 'Next sequence' : 'See results', s.n < TOTAL ? next : end);
+    mainBtn.focus({ preventScroll: true });
+  }
+
+  function end() {
+    setMain(null);
+    var rec = Cogent.record('number-patterns', s.score);
+    var med = Cogent.median(s.rts);
+    $('#resScore').textContent = s.score;
+    $('#resOk').textContent = s.ok + '/' + TOTAL;
+    $('#resMed').textContent = s.rts.length ? (med / 1000).toFixed(1) + 's' : '—';
+    $('#resL3').textContent = s.okL3 + '/4';
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.okL3 <= 1) note = 'Level 3 mixes two rules. Look at every other number, or at the gaps between gaps.';
+    else if (s.ok === TOTAL) note = 'All twelve correct. The speed bonus is where the remaining points are.';
+    else note = s.ok + ' of ' + TOTAL + ' correct. Writing out the gaps between numbers settles most sequences.';
+    $('#resNote').innerHTML = note;
+    result.classList.add('is-open');
+    setMain(null);
+  }
+
+  mainBtn.addEventListener('click', function () { if (mainAction) mainAction(); });
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+  document.addEventListener('keydown', function (e) {
+    if (answering) {
+      var k = parseInt(e.key, 10);
+      if (k >= 1 && k <= 4) { var b = view.querySelectorAll('.opt')[k - 1]; if (b) answer(b); }
+    } else if (e.key === 'Enter' && mainAction && !mainBtn.hidden && document.activeElement !== mainBtn) {
+      e.preventDefault(); mainAction();
+    }
+  });
+
+  s = fresh();
+  setMain('Start', start);
+})();
+</script>
+</body>
+</html>

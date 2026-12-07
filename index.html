@@ -38,7 +38,6 @@
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -110,52 +109,6 @@
     .hs-name { font-size: 22px; } .hs-desc { display: none; }
     .hs-btn { width: 44px; height: 44px; }
   }
-
-  /* ---------- app-frame (sections-library.md, app-frame) ---------- */
-  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
-    .app .ui-win__side { display: none; }
-    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-  }
-  @media (max-width: 639px) {
-    .app.ui { grid-template-rows: minmax(0, 1fr); }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-top: 0; }
-  }
-  .app .ui-avatar { background: color-mix(in srgb, var(--area) 14%, #fff); color: var(--area); }
-  /* the open item: Spatial Span mid-session */
-  .play { height: 100%; display: grid; grid-template-rows: auto auto 1fr; font-family: var(--font-text); color: var(--u-ink, #111); }
-  .play__bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--u-line); font-size: 14px; }
-  .play__bar b { font-weight: 500; }
-  .play__bar .ui-spacer { flex: 1; }
-  .play__bar span:last-child { font: 400 13px var(--font-mono); color: var(--u-muted, #666); }
-  .play__hud { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--u-line); }
-  .play__hud div { padding: 12px 20px; display: grid; gap: 2px; }
-  .play__hud div + div { border-left: 1px solid var(--u-line); }
-  .play__hud small { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--u-muted, #666); }
-  .play__hud strong { font: 400 20px var(--font-mono); }
-  .play__board { position: relative; margin: 20px; border-radius: 14px; background: linear-gradient(160deg, #eef1ea, #e6ebe1); min-height: 420px; }
-  .play__board i { position: absolute; width: 13%; aspect-ratio: 1; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .08); }
-  .play__board i:nth-child(1) { left: 8%; top: 10%; }  .play__board i:nth-child(2) { left: 38%; top: 6%; }
-  .play__board i:nth-child(3) { left: 72%; top: 14%; } .play__board i:nth-child(4) { left: 18%; top: 42%; }
-  .play__board i:nth-child(5) { left: 52%; top: 36%; } .play__board i:nth-child(6) { left: 80%; top: 48%; }
-  .play__board i:nth-child(7) { left: 6%; top: 74%; }  .play__board i:nth-child(8) { left: 40%; top: 70%; }
-  .play__board i:nth-child(9) { left: 68%; top: 78%; }
-  /* the sequence: five blocks light in turn, about 3.6 s a round */
-  .play__board i[data-n] { animation: corsi 3.6s 3; }
-  .play__board i[data-n="2"] { animation-delay: .6s; } .play__board i[data-n="3"] { animation-delay: 1.2s; }
-  .play__board i[data-n="4"] { animation-delay: 1.8s; } .play__board i[data-n="5"] { animation-delay: 2.4s; }
-  @keyframes corsi { 0%, 14% { background: var(--memory); } 15%, 100% { background: #fff; } }
-  @media (prefers-reduced-motion: reduce) { .play__board i[data-n] { animation: none; } .play__board i[data-n="1"] { background: var(--memory); } }
 
   /* ---------- exercises: five areas across, two exercises down ---------- */
   #exercises .panel { --p-h: 64px; }
@@ -248,6 +201,89 @@
     .areas > .area.area { grid-column: auto / span 6; } #exercises .area > .grid { grid-template-columns: minmax(0, 1fr); row-gap: 8px; } #exercises .area > .grid > .ex { grid-column: 1; }
     .area-head { flex-direction: column; gap: 4px; } .areas .ex.card { grid-template-columns: 96px minmax(0, 1fr); }
   }
+  /* ---------- programmes and the dashboard ---------- */
+  .today { margin-top: var(--s-7); align-items: stretch; }
+  .progs { display: grid; gap: 10px; align-content: start; }
+  .prog-list { display: grid; gap: 10px; }
+  .prog { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto auto; align-items: center; gap: 20px;
+    padding: 16px 20px 16px 16px; border-radius: 16px; background: #fff; color: #0b0b0b; text-decoration: none;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .05), 0 1px 2px rgb(0 0 0 / .05);
+    transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s; }
+  .prog:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 14px 26px -18px rgb(0 0 0 / .45); }
+  .prog__min { display: grid; place-items: center; height: 60px; border-radius: 12px; background: #f1f1ee;
+    font: 500 26px/1 var(--font-display); letter-spacing: -0.03em; }
+  .prog__min small { display: block; font: 400 11px var(--font-mono); letter-spacing: 0; color: #666662; margin-top: 3px; }
+  .prog__body { display: grid; gap: 3px; min-width: 0; }
+  .prog__name { font: 500 19px/1.2 var(--font-display); letter-spacing: -0.015em; }
+  .prog__what { font-size: 15px; color: #3d3d3a; }
+  .prog__dots { display: flex; gap: 5px; flex-wrap: wrap; max-width: 92px; justify-content: flex-end; }
+  .prog__dots .area-dot { width: 10px; height: 10px; }
+  .prog__go { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 999px;
+    background: #0b0b0b; color: #fff; font-size: 14px; font-weight: 500; transition: background-color .2s; }
+  .prog__go svg { width: 12px; height: 12px; transition: transform .2s; }
+  .prog:hover .prog__go { background: var(--p-action); } .prog:hover .prog__go svg { transform: translateX(2px); }
+  .prog--daily .prog__min { background: color-mix(in srgb, var(--p-action) 12%, #fff); color: #a00c56; }
+  .prog--daily .prog__min small { color: #a00c56; }
+  .prog-resume { display: flex; align-items: center; gap: 16px; padding: 14px 16px 14px 20px; border-radius: 16px;
+    background: color-mix(in srgb, var(--p-action) 8%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-action) 25%, transparent); font-size: 15px; }
+  .prog-resume b { font-weight: 500; }
+  .prog-resume .btn { margin-left: auto; }
+  .prog-resume[hidden] { display: none; }
+
+  .dash { background: #fff; color: #0b0b0b; border-radius: 20px; padding: 24px 26px; display: flex; flex-direction: column; gap: 20px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .05), 0 1px 2px rgb(0 0 0 / .05), 0 30px 50px -40px rgb(0 0 0 / .5); }
+  .dash__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .dash__title { font: 500 19px var(--font-display); letter-spacing: -0.015em; }
+  .dash__range { font: 400 12px var(--font-mono); color: #666662; }
+  .dash__figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .dash__fig { font: 500 34px/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .dash__fig small { font-size: .45em; color: #666662; letter-spacing: 0; margin-left: 1px; }
+  .dash__lab { font-size: 13px; color: #3d3d3a; margin-top: 6px; line-height: 1.25; }
+  .dash__week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 112px; padding-top: 16px; }
+  .dash__day { display: grid; grid-template-rows: 1fr auto; gap: 6px; height: 100%; text-align: center; }
+  .dash__bar { align-self: end; border-radius: 5px; background: #ececea; min-height: 4px; position: relative; }
+  .dash__bar.has { background: var(--p-action); }
+  .dash__bar b { position: absolute; inset: auto 0 calc(100% + 3px); font: 500 11px var(--font-mono); color: #3d3d3a; }
+  .dash__day span { font: 400 11px var(--font-mono); color: #666662; }
+  .dash__day.is-today span { color: #0b0b0b; font-weight: 500; }
+  .dash__day.is-future .dash__bar { background: repeating-linear-gradient(-45deg, #f1f1ef 0 3px, #fff 3px 6px); box-shadow: inset 0 0 0 1px #ececea; }
+  .dash__sub { display: flex; justify-content: space-between; font-size: 12px; color: #666662; text-transform: uppercase; letter-spacing: .06em; padding-bottom: 8px; border-bottom: 1px solid #ececea; }
+  .dash__areas ul { list-style: none; margin: 0; padding: 0; }
+  .dash__areas li { display: grid; grid-template-columns: 10px 96px minmax(0, 1fr) 64px; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; border-bottom: 1px solid #f1f1ef; }
+  .dash__track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--area) 12%, #fff); overflow: hidden; }
+  .dash__track i { display: block; height: 100%; border-radius: 3px; background: var(--area); transition: width .6s cubic-bezier(.22,1,.36,1); }
+  .dash__chg { text-align: right; font: 500 13px var(--font-mono); }
+  .dash__chg.up { color: #1f7a46; } .dash__chg.down { color: #b0302a; } .dash__chg.none { color: #8a8a86; font-weight: 400; }
+  .dash__note { font-size: 13px; color: #3d3d3a; margin-top: auto; }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .prog { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 14px; padding: 12px 14px 12px 12px; }
+    .prog__min { height: 52px; font-size: 22px; } .prog__dots { display: none; } .prog__what { font-size: 14px; }
+    .dash { padding: 20px; gap: 16px; } .dash__fig { font-size: 28px; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .today > .progs, .today > .dash { grid-column: 1 / -1; }
+    .progs .prog-list { grid-template-columns: 1fr 1fr; }
+    .prog { grid-template-columns: 60px minmax(0, 1fr); gap: 14px; padding: 12px; }
+    .prog__min { height: 52px; font-size: 22px; } .prog__dots, .prog__go { display: none; }
+    .prog__what { font-size: 14px; }
+    .dash { padding: 18px 20px; gap: 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+    .dash__head, .dash__figs, .dash__note { grid-column: 1 / -1; }
+    .dash__fig { font-size: 28px; } .dash__week { height: 150px; align-self: end; }
+    .prog-list > .prog:last-child:nth-child(odd) { grid-column: 1 / -1; } .dash__areas li { padding: 4px 0; }
+  }
+  @media (max-width: 639px) {
+    .today { row-gap: 14px; margin-top: 20px; }
+    .prog { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; padding: 10px 12px 10px 10px; }
+    .prog__min { height: 48px; font-size: 20px; } .prog__min small { font-size: 10px; }
+    .prog__name { font-size: 16px; } .prog__what { font-size: 13px; line-height: 1.3; } .prog__dots { display: none; }
+    .prog__go { height: 32px; padding: 0 12px; font-size: 13px; }
+    .progs, .prog-list { gap: 8px; }
+    .dash { padding: 16px; gap: 14px; }
+    .dash__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+    .dash__fig { font-size: 28px; }
+    .dash__week { height: 92px; }
+    .dash__areas li { grid-template-columns: 10px 84px minmax(0, 1fr) 52px; padding: 5px 0; font-size: 13px; }
+  }
   /* ---------- method ---------- */
   .mq-row { margin-top: var(--s-7); }
   .method-notes { margin-top: var(--s-7); }
@@ -318,12 +354,13 @@
           </div>
         </div>
       </div>
+      <div class="nav__item"><a class="nav__link" href="#today">Programmes</a></div>
       <div class="nav__item"><a class="nav__link" href="#method">Method</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
       <div class="nav__item"><a class="nav__link" href="#record">Your record</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="#exercises">Choose an exercise</a>
+      <a class="btn btn--primary" href="#today">Start a programme</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -412,66 +449,35 @@
           </span>
         </div>
       </div>
-      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#exercises">Choose an exercise</a></div>
+      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#today">Start a programme</a></div>
     </div></div>
   </section>
 
-  <section class="section" id="session" aria-labelledby="session-h">
+  <section class="section" id="today" aria-labelledby="today-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 id="session-h" class="span-5">Every exercise and your best score, side by side</h2>
-        <p class="span-6 start-7">Pick one from the list and the board opens beside it. Instructions and scoring sit next to the board, and the result is saved to this browser when the session ends. <a class="link" href="games/spatial-span.html">Open Spatial Span</a></p>
+        <h2 id="today-h" class="span-5">Training programmes and your week</h2>
+        <p class="span-6 start-7">Pick a programme and its exercises run one after another, each result leading to the next. Every finished exercise counts toward your streak and this week's tally, kept in this browser.</p>
       </div>
-      <div class="ui app fill" role="img" aria-label="The Cogent exercise list beside Spatial Span in play, five blocks lighting in turn" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Queued" data-work="Playing" data-done="Done">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Cogent <i>/</i> <b>Exercises</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 3.5h10M3 8h10M3 12.5h10"/></svg>All<em>10</em></span>
-                <span class="ui-win__label">Areas</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Memory</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Attention</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Speed</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Reasoning</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Flexibility</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Exercise</span><span>Task</span><span>Best</span><span>Time</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row is-sel" data-row data-area="memory"><span class="ui-avatar">SS</span><span class="ui-win__who">Spatial Span</span><span class="ui-win__sub">Memory · Corsi blocks</span><span class="ui-win__st is-work" data-st>Span 6</span><span class="ui-win__age">3 min</span></li>
-                  <li class="ui-win__row" data-row data-area="memory"><span class="ui-avatar">WR</span><span class="ui-win__who">Word Recall</span><span class="ui-win__sub">Memory · free recall</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">5 min</span></li>
-                  <li class="ui-win__row" data-row data-area="attention"><span class="ui-avatar">TF</span><span class="ui-win__who">Target Filter</span><span class="ui-win__sub">Attention · visual search</span><span class="ui-win__st is-done" data-st>412 pts</span><span class="ui-win__age">1 min</span></li>
-                  <li class="ui-win__row" data-row data-area="attention"><span class="ui-avatar">OO</span><span class="ui-win__who">Odd One Out</span><span class="ui-win__sub">Attention · discrimination</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">2 min</span></li>
-                  <li class="ui-win__row" data-row data-area="speed"><span class="ui-avatar">RT</span><span class="ui-win__who">Reaction Time</span><span class="ui-win__sub">Speed · simple reaction</span><span class="ui-win__st is-done" data-st>231 ms</span><span class="ui-win__age">1 min</span></li>
-                  <li class="ui-win__row" data-row data-area="speed"><span class="ui-avatar">AT</span><span class="ui-win__who">Aim Trainer</span><span class="ui-win__sub">Speed · aimed movement</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">1 min</span></li>
-                  <li class="ui-win__row" data-row data-area="problem"><span class="ui-avatar">NP</span><span class="ui-win__who">Number Patterns</span><span class="ui-win__sub">Reasoning · number series</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">4 min</span></li>
-                  <li class="ui-win__row" data-row data-area="problem"><span class="ui-avatar">SL</span><span class="ui-win__who">Shape Logic</span><span class="ui-win__sub">Reasoning · matrices</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">4 min</span></li>
-                  <li class="ui-win__row" data-row data-area="flex"><span class="ui-avatar">CW</span><span class="ui-win__who">Colour–Word</span><span class="ui-win__sub">Flexibility · Stroop</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">2 min</span></li>
-                  <li class="ui-win__row" data-row data-area="flex"><span class="ui-avatar">RS</span><span class="ui-win__who">Rule Switch</span><span class="ui-win__sub">Flexibility · task switching</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">2 min</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
+      <div class="grid today">
+        <div class="span-7 progs">
+          <div class="prog-resume" id="progResume" hidden></div>
+          <div class="prog-list" id="progList"></div>
         </div>
-        <div class="app__pane app__pane--open">
-          <div class="play">
-            <div class="play__bar"><i class="area-dot" data-area="memory"></i><b>Spatial Span</b><span class="ui-spacer"></span><span>Memory · Corsi blocks</span></div>
-            <div class="play__hud">
-              <div><small>Span</small><strong>5</strong></div>
-              <div><small>Score</small><strong>140</strong></div>
-              <div><small>Tries</small><strong>1/2</strong></div>
-              <div><small>Phase</small><strong>Watch</strong></div>
-            </div>
-            <div class="play__board" aria-hidden="true">
-              <i></i><i data-n="1"></i><i></i><i data-n="4"></i><i data-n="2"></i><i></i><i data-n="5"></i><i></i><i data-n="3"></i>
-            </div>
+        <div class="span-5 dash" id="dash" aria-live="polite">
+          <div class="dash__head"><p class="dash__title">Your week</p><p class="dash__range" id="dashRange"></p></div>
+          <div class="dash__figs">
+            <div><p class="dash__fig" id="dStreak">0</p><p class="dash__lab">Day streak</p></div>
+            <div><p class="dash__fig" id="dDays">0<small>/7</small></p><p class="dash__lab">Days this week</p></div>
+            <div><p class="dash__fig" id="dSessions">0</p><p class="dash__lab">Exercises finished</p></div>
+            <div><p class="dash__fig" id="dTried">0<small>/10</small></p><p class="dash__lab">Exercises tried</p></div>
           </div>
+          <div class="dash__week" id="dWeek" role="img" aria-label="Exercises finished each day this week"></div>
+          <div class="dash__areas">
+            <p class="dash__sub"><span>Progress by area</span><span>Change since first try</span></p>
+            <ul id="dAreas"></ul>
+          </div>
+          <p class="dash__note" id="dNote">Finish one exercise and this fills in.</p>
         </div>
       </div>
     </div>
@@ -657,8 +663,8 @@
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
-        <div><h2 id="close-h">Pick one and play it now</h2><p class="t-lead">The shortest takes a minute.</p></div>
-        <a class="btn btn--primary" href="#exercises">Choose an exercise<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <div><h2 id="close-h">Start a training programme now</h2><p class="t-lead">The quick one takes about five minutes.</p></div>
+        <a class="btn btn--primary" href="#today">Start a programme<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
       <p class="close__word" aria-hidden="true">Cogent</p>
     </div>
@@ -668,10 +674,10 @@
           <p class="footer__lede">Short cognitive exercises for the browser.</p>
         </div>
         <div class="span-2 footer__col"><h3>Exercises</h3><ul><li><a href="#exercises">All ten</a></li><li><a href="games/reaction-time.html">Reaction Time</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Method</h3><ul><li><a href="#method">The tasks</a></li><li><a href="#session">How a session runs</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Method</h3><ul><li><a href="#method">The tasks</a></li><li><a href="#today">Programmes</a></li></ul></div>
         
         <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#faq">All questions</a></li><li><a href="https://github.com/m1crojr/cogent-training2">Source code</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Your record</h3><ul><li><a href="#record">Best scores</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Your record</h3><ul><li><a href="#today">This week</a></li><li><a href="#record">Best scores</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Cogent</span>
@@ -741,6 +747,80 @@
   });
   track.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
   go(0);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.Cogent;
+  var ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  function programmes() {
+    document.getElementById('progList').innerHTML = C.programmes().map(function (p) {
+      var dots = p.ids.map(function (id) { var e = C.byId[id]; return '<i class="area-dot" data-area="' + e.area + '" title="' + e.name + '"></i>'; }).join('');
+      var names = p.ids.map(function (id) { return C.byId[id].name; }).join(', ');
+      return '<a class="prog prog--' + p.key + '" href="games/' + p.ids[0] + '.html?run=' + p.key + '" aria-label="' + p.name + ', about ' + p.minutes + ' minutes: ' + names + '">' +
+        '<span class="prog__min">' + p.minutes + '<small>min</small></span>' +
+        '<span class="prog__body"><span class="prog__name">' + p.name + '</span><span class="prog__what">' +
+        (p.key === 'daily' ? 'Today: ' + names + '.' : p.what) + '</span></span>' +
+        '<span class="prog__dots" aria-hidden="true">' + dots + '</span>' +
+        '<span class="prog__go">Start' + ARROW + '</span></a>';
+    }).join('');
+
+    var r = C.getRun(), box = document.getElementById('progResume');
+    if (r && !r.finished && r.i > 0) {
+      var next = C.byId[r.ids[r.i]];
+      box.innerHTML = '<span><b>' + r.name + '</b> · ' + r.i + ' of ' + r.ids.length + ' done. Next is ' + next.name + '.</span>' +
+        '<a class="btn btn--primary" href="games/' + next.id + '.html">Continue</a>';
+      box.hidden = false;
+    } else if (r && r.finished && Date.now() - r.finished < 30 * 60e3) {
+      box.innerHTML = '<span><b>' + r.name + ' finished.</b> ' + r.ids.length + ' exercises done, and your week below is up to date.</span>';
+      box.hidden = false;
+    } else box.hidden = true;
+  }
+
+  function dashboard() {
+    var s = C.stats();
+    document.getElementById('dStreak').textContent = s.streak;
+    document.getElementById('dDays').innerHTML = s.activeDays + '<small>/7</small>';
+    document.getElementById('dSessions').textContent = s.sessions;
+    document.getElementById('dTried').innerHTML = s.tried + '<small>/10</small>';
+
+    var first = new Date(Date.now() - ((new Date().getDay() + 6) % 7) * 864e5), last = new Date(first.getTime() + 6 * 864e5);
+    var fmt = { day: 'numeric', month: 'short' };
+    document.getElementById('dashRange').textContent = first.toLocaleDateString('en-GB', fmt) + ' – ' + last.toLocaleDateString('en-GB', fmt);
+
+    var max = Math.max(4, Math.max.apply(null, s.week.map(function (w) { return w.count; })));
+    var wk = document.getElementById('dWeek');
+    wk.innerHTML = s.week.map(function (w, k) {
+      var h = w.count ? Math.max(14, Math.round(w.count / max * 100)) : 6;
+      return '<div class="dash__day' + (w.today ? ' is-today' : '') + (w.future ? ' is-future' : '') + '">' +
+        '<div class="dash__bar' + (w.count ? ' has' : '') + '" style="height:' + h + '%">' + (w.count ? '<b>' + w.count + '</b>' : '') + '</div>' +
+        '<span>' + DAYS[k] + '</span></div>';
+    }).join('');
+    wk.setAttribute('aria-label', 'Exercises finished each day this week: ' + s.week.map(function (w, k) { return DAYS[k] + ' ' + w.count; }).join(', '));
+
+    var most = Math.max(1, Math.max.apply(null, s.areas.map(function (a) { return a.sessions; })));
+    document.getElementById('dAreas').innerHTML = s.areas.map(function (a) {
+      var chg = a.change === null ? '<span class="dash__chg none">' + (a.sessions ? '1 try' : 'None') + '</span>'
+        : '<span class="dash__chg ' + (a.change > 0 ? 'up' : a.change < 0 ? 'down' : 'none') + '">' + (a.change > 0 ? '+' : '') + a.change + '%</span>';
+      return '<li data-area="' + a.id + '"><i class="area-dot"></i><span>' + a.name + '</span>' +
+        '<span class="dash__track" title="' + a.sessions + ' finished"><i style="width:' + Math.round(a.sessions / most * 100) + '%"></i></span>' + chg + '</li>';
+    }).join('');
+
+    var note;
+    if (!s.sessions) note = 'Finish one exercise and this fills in.';
+    else if (!s.playedToday && s.streak) note = 'Play one exercise today to keep your ' + s.streak + '-day streak.';
+    else if (s.playedToday) note = 'You trained today. ' + (s.programmes ? s.programmes + (s.programmes === 1 ? ' programme' : ' programmes') + ' finished so far.' : 'Finish a programme to count it here.');
+    else note = 'Start a programme to begin a new streak.';
+    document.getElementById('dNote').textContent = note;
+  }
+
+  function render() { programmes(); dashboard(); }
+  render();
+  window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
+  document.getElementById('recClear').addEventListener('click', function () { setTimeout(render, 0); });
 })();
 </script>
 <script type="module" src="assets/system.js"></script>

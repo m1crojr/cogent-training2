@@ -350,3 +350,28 @@ img, svg, canvas { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Programme bar: shown under the top bar while a programme runs ---------- */
+.run-bar {
+  position: sticky; top: 56px; z-index: 19;
+  display: flex; align-items: center; gap: 16px;
+  height: 44px; padding: 0 28px;
+  background: color-mix(in srgb, var(--action) 7%, var(--paper));
+  border-bottom: 1px solid color-mix(in srgb, var(--action) 18%, transparent);
+  font-size: 13px; color: var(--ink-2);
+}
+.run-bar__name { font-weight: 500; color: var(--ink); }
+.run-bar__steps { display: flex; gap: 4px; }
+.run-bar__steps i { width: 18px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.run-bar__steps i.is-done { background: var(--action); }
+.run-bar__steps i.is-now { background: color-mix(in srgb, var(--action) 45%, transparent); }
+.run-bar__pos { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+.run-bar__leave {
+  margin-left: auto; border: 0; background: none; padding: 6px 0; cursor: pointer;
+  font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px;
+}
+.run-bar__leave:hover { color: var(--ink); }
+@media (max-width: 720px) {
+  .run-bar { padding: 0 18px; gap: 10px; }
+  .run-bar__pos { display: none; }
+}

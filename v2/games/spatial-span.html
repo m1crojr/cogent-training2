@@ -125,7 +125,7 @@
   'use strict';
   var $ = Cogent.$, wait = Cogent.wait;
 
-  var GRID = 16, START_SPAN = 2, MAX_SPAN = 12;
+  var SIDE = 4, GRID = 16, START_SPAN = 2, MAX_SPAN = 12;
   var FLASH_MS = 620, GAP_MS = 260;
 
   var tilesEl = $('#tiles'), startBtn = $('#startBtn'), result = $('#result');
@@ -137,13 +137,24 @@
              accepting: false, totalTrials: 0, totalCorrect: 0, tilesPlaced: 0, token: 0 };
   }
 
-  for (var i = 0; i < GRID; i++) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'tile'; b.disabled = true;
-    b.setAttribute('aria-label', 'Tile ' + (i + 1));
-    b.addEventListener('click', onTile.bind(null, i));
-    tilesEl.appendChild(b); tiles.push(b);
+  // The grid follows the chosen mode: 4×4 (standard), 5×5 or 6×6.
+  function buildGrid() {
+    SIDE = parseInt(Cogent.getMode('spatial-span'), 10) || 4;
+    GRID = SIDE * SIDE;
+    tilesEl.innerHTML = ''; tiles = [];
+    tilesEl.style.gridTemplateColumns = 'repeat(' + SIDE + ', 1fr)';
+    tilesEl.style.gap = SIDE === 6 ? '6px' : SIDE === 5 ? '8px' : '';
+    tilesEl.setAttribute('aria-label', SIDE + ' by ' + SIDE + ' tile grid');
+    for (var i = 0; i < GRID; i++) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tile'; b.disabled = true;
+      b.setAttribute('aria-label', 'Tile ' + (i + 1));
+      b.addEventListener('click', onTile.bind(null, i));
+      tilesEl.appendChild(b); tiles.push(b);
+    }
   }
+  buildGrid();
+  var picker = Cogent.modePicker('spatial-span', buildGrid, function () { return s && s.running; });
 
   function prompt(t, sub) { $('#promptTitle').textContent = t; $('#promptSub').textContent = sub || ''; }
 
@@ -168,6 +179,7 @@
 
   function start() {
     s = fresh();
+    s.running = true; picker && picker.lock(true);
     result.classList.remove('is-open');
     startBtn.hidden = true;
     paintHud();
@@ -250,7 +262,8 @@
 
   function end() {
     s.token++;
-    var rec = Cogent.record('spatial-span', s.longest, { detail: { correct: s.totalCorrect, trials: s.totalTrials } });
+    s.running = false; picker && picker.lock(false);
+    var rec = Cogent.record(Cogent.modeKey('spatial-span'), s.longest, { detail: { correct: s.totalCorrect, trials: s.totalTrials } });
     $('#resScore').textContent = s.longest;
     $('#resTrials').textContent = s.totalTrials;
     $('#resCorrect').textContent = s.totalCorrect;

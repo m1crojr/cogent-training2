@@ -78,6 +78,7 @@
         <div class="bars" id="resBars" aria-hidden="true"></div>
         <div class="bars-legend" aria-hidden="true"><span>Trial 1</span><span>Trial 8</span></div>
         <div class="result-grid">
+          <div><div class="stat-label">Average</div><div class="stat-value" id="resAvg">0</div></div>
           <div><div class="stat-label">Fastest</div><div class="stat-value" id="resFast">0</div></div>
           <div><div class="stat-label">Slowest</div><div class="stat-value" id="resSlow">0</div></div>
           <div><div class="stat-label">Too soon</div><div class="stat-value bad" id="resEarly">0</div></div>
@@ -202,8 +203,9 @@
     setPad('idle', 'Done', '');
     var med = Cogent.median(s.times);
     var fast = Math.min.apply(null, s.times), slow = Math.max.apply(null, s.times);
-    var rec = Cogent.record('reaction-time', med, { lower: true });
+    var rec = Cogent.record('reaction-time', med, { lower: true, detail: { avg: Math.round(s.times.reduce(function (a, b) { return a + b; }, 0) / s.times.length), fast: fast, slow: slow, early: s.early } });
     $('#resScore').textContent = med;
+    $('#resAvg').textContent = rec.data.plays[rec.data.plays.length - 1].d.avg;
     $('#resFast').textContent = fast;
     $('#resSlow').textContent = slow;
     $('#resEarly').textContent = s.early;

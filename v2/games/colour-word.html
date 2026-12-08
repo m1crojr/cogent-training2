@@ -237,7 +237,7 @@
     var correct = s.con.length + s.inc.length;
     var acc = Math.round(correct / TRIALS * 100);
     var mc = Cogent.median(s.con), mi = Cogent.median(s.inc);
-    var rec = Cogent.record('colour-word', s.score);
+    var rec = Cogent.record('colour-word', s.score, { detail: { acc: acc, con: s.con.length ? mc : null, inc: s.inc.length ? mi : null, cost: s.con.length && s.inc.length ? mi - mc : null } });
     $('#resScore').textContent = s.score;
     $('#resAcc').textContent = acc + '%';
     $('#resCon').textContent = s.con.length ? mc + ' ms' : '—';

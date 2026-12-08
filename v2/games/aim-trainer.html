@@ -219,7 +219,7 @@
     s.live = false;
     var a = Math.round(avg(s.times)), fast = Math.min.apply(null, s.times);
     var acc = Math.round(TOTAL / (TOTAL + s.miss) * 100);
-    var rec = Cogent.record('aim-trainer', s.score);
+    var rec = Cogent.record('aim-trainer', s.score, { detail: { avg: a, fast: fast, acc: acc, miss: s.miss } });
     $('#resScore').textContent = s.score;
     $('#resAvg').textContent = a + ' ms';
     $('#resFast').textContent = fast + ' ms';

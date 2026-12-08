@@ -234,7 +234,7 @@
 
   function end() {
     setMain(null);
-    var rec = Cogent.record('number-patterns', s.score);
+    var rec = Cogent.record('number-patterns', s.score, { detail: { ok: s.ok, l3: s.okL3, med: s.rts.length ? Math.round(Cogent.median(s.rts) / 100) / 10 : null } });
     var med = Cogent.median(s.rts);
     $('#resScore').textContent = s.score;
     $('#resOk').textContent = s.ok + '/' + TOTAL;

@@ -250,7 +250,7 @@
 
   function end() {
     s.token++;
-    var rec = Cogent.record('spatial-span', s.longest);
+    var rec = Cogent.record('spatial-span', s.longest, { detail: { correct: s.totalCorrect, trials: s.totalTrials } });
     $('#resScore').textContent = s.longest;
     $('#resTrials').textContent = s.totalTrials;
     $('#resCorrect').textContent = s.totalCorrect;

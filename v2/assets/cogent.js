@@ -33,6 +33,10 @@
   function record(id, score, opts) {
     var data = read(id);
     var lower = !!(opts && opts.lower);
+    var detail = (opts && opts.detail) || {};
+    var prevPlay = data.plays && data.plays.length ? data.plays[data.plays.length - 1] : null;
+    if (!prevPlay && data.history && data.history.length) prevPlay = { s: data.history[data.history.length - 1], d: {} };
+    var pbs = measureBests(id, data, score, detail);
     data.lower = lower;
     var prevBest = data.best;
     var isBest = prevBest === null || (lower ? score < prevBest : score > prevBest);
@@ -41,11 +45,13 @@
     data.last = Date.now();
     data.history.push(score);
     if (data.history.length > HISTORY_LIMIT) data.history = data.history.slice(-HISTORY_LIMIT);
+    data.plays = (data.plays || []).concat([{ t: data.last, s: score, d: detail }]).slice(-HISTORY_LIMIT);
     write(id, data);
-    logSession(id, score);
+    logSession(id, score, detail);
+    renderCompare(id, { s: score, d: detail }, prevPlay, pbs);
     advanceRun(id);
     renderRecords();
-    return { isBest: isBest && prevBest !== null, prevBest: prevBest, data: data };
+    return { isBest: isBest && prevBest !== null, prevBest: prevBest, data: data, prev: prevPlay, pbs: pbs };
   }
 
   function resetAll() {
@@ -93,16 +99,43 @@
       var data = read(id);
       var body = el.querySelector('.record-body') || el;
       if (data.best === null) {
-        body.innerHTML = '<p class="record-empty">No sessions yet. Your best result and recent trend will appear here.</p>';
+        body.innerHTML = '<p class="record-empty">No sessions yet. Your best, your average and a chart of recent sessions will appear here.</p>';
         return;
       }
-      var sub = data.sessions
-        ? data.sessions + (data.sessions === 1 ? ' session' : ' sessions') + (data.last ? ' · last ' + relTime(data.last) : '')
-        : 'Carried over from an earlier version';
-      body.innerHTML =
-        '<div class="record-best">' + data.best + '<small>' + unit + ' best</small></div>' +
-        '<p class="record-sub">' + sub + '</p>' + sparkline(data.history);
+      var h = data.history || [];
+      var last = h.length ? h[h.length - 1] : data.best;
+      var recent = h.slice(-10);
+      var avg = recent.length ? Math.round(recent.reduce(function (a, b) { return a + b; }, 0) / recent.length) : data.best;
+      var html = '<div class="record-best">' + data.best + '<small>' + unit + ' best</small></div>' +
+        '<dl class="record-figs"><div><dt>Last</dt><dd>' + last + '</dd></div><div><dt>Average' + (recent.length > 1 ? ' of ' + recent.length : '') + '</dt><dd>' + avg + '</dd></div>' +
+        '<div><dt>Sessions</dt><dd>' + (data.sessions || 1) + '</dd></div></dl>';
+      html += bars(h.slice(-12), BY_ID[id] && BY_ID[id].lower, unit);
+      var ms = BY_ID[id] ? measures(id).slice(1).filter(function (m) { return m[3] !== null && data.bests && data.bests[m[0]] !== undefined && data.bests[m[0]] !== null; }) : [];
+      if (ms.length) {
+        html += '<p class="record-h">Best on each measure</p><dl class="record-pbs">' + ms.map(function (m) {
+          return '<div><dt>' + m[1] + '</dt><dd>' + fmt(data.bests[m[0]], m[2]) + '</dd></div>';
+        }).join('') + '</dl>';
+      }
+      html += '<p class="record-sub">' + (data.last ? 'Last played ' + relTime(data.last) + '. ' : '') +
+        'Gains here show practice on this task, not a change in general ability.</p>';
+      body.innerHTML = html;
     });
+  }
+
+  /** Bar chart of recent scores: the best bar in the accent, the latest outlined. */
+  function bars(values, lower, unit) {
+    if (!values || values.length < 2) return '<p class="record-sub">Play again to start a chart of your sessions.</p>';
+    var max = Math.max.apply(null, values), min = Math.min.apply(null, values);
+    var best = lower ? min : max;
+    var floor = Math.max(0, min - (max - min) * 0.6);
+    var span = max - floor || 1;
+    var cells = values.map(function (v, k) {
+      var hgt = Math.max(8, Math.round((v - floor) / span * 100));
+      var cls = (v === best ? 'is-best' : '') + (k === values.length - 1 ? ' is-last' : '');
+      return '<i class="' + cls + '" style="height:' + hgt + '%" title="' + v + ' ' + unit + '"></i>';
+    }).join('');
+    return '<div class="record-chart" role="img" aria-label="Your last ' + values.length + ' sessions: ' + values.join(', ') + ' ' + unit + '">' + cells + '</div>' +
+      '<p class="record-axis"><span>' + values.length + ' sessions ago</span><span>' + (lower ? 'Lower is better' : 'Latest') + '</span></p>';
   }
 
   /** Small helpers shared by games. */
@@ -144,6 +177,7 @@
      ========================================================================== */
 
   /** id, name, area, unit, lower is better, typical seconds */
+  var BY_ID = {};
   var EXERCISES = [
     { id: 'spatial-span',    name: 'Spatial Span',    area: 'memory',    unit: 'span', secs: 180 },
     { id: 'word-recall',     name: 'Word Recall',     area: 'memory',    unit: 'pts',  secs: 300 },
@@ -156,12 +190,37 @@
     { id: 'colour-word',     name: 'Colour–Word',     area: 'flex',      unit: 'pts',  secs: 120 },
     { id: 'rule-switch',     name: 'Rule Switch',     area: 'flex',      unit: 'pts',  secs: 120 }
   ];
+  /* The measures each exercise saves beside its score: key, label, unit, lower is better. */
+  var MEASURES = {
+    'spatial-span':    [['correct', 'Sequences recalled', ''], ['trials', 'Sequences shown', '', null]],
+    'word-recall':     [['hit', 'Words recognised', '%'], ['fa', 'False picks', '', true], ['len', 'Longest list', ' words']],
+    'catch-nuggets':   [['acc', 'Accuracy', '%'], ['hits', 'Targets hit', ''], ['miss', 'Missed', '', true], ['fa', 'False alarms', '', true]],
+    'spot-odd':        [['found', 'Found', '/20'], ['med', 'Median time', ' s', true], ['fast', 'Fastest', ' s', true], ['streak', 'Longest streak', '']],
+    'reaction-time':   [['avg', 'Average', ' ms', true], ['fast', 'Fastest', ' ms', true], ['slow', 'Slowest', ' ms', true], ['early', 'Too soon', '', true]],
+    'aim-trainer':     [['avg', 'Per target', ' ms', true], ['fast', 'Fastest', ' ms', true], ['acc', 'Accuracy', '%'], ['miss', 'Misses', '', true]],
+    'number-patterns': [['ok', 'Correct', '/12'], ['l3', 'Level 3 correct', '/4'], ['med', 'Median time', ' s', true]],
+    'shape-logic':     [['ok', 'Correct', '/10'], ['l3', 'Three-rule correct', '/3'], ['med', 'Median time', ' s', true]],
+    'colour-word':     [['acc', 'Accuracy', '%'], ['con', 'Matching words', ' ms', true], ['inc', 'Clashing words', ' ms', true], ['cost', 'Clash cost', ' ms', true]],
+    'rule-switch':     [['acc', 'Accuracy', '%'], ['rep', 'Same rule', ' ms', true], ['swi', 'After a switch', ' ms', true], ['cost', 'Switch cost', ' ms', true]]
+  };
+  function measures(id) {
+    var e = BY_ID[id];
+    var main = [['s', id === 'spatial-span' ? 'Longest span' : id === 'reaction-time' ? 'Median' : 'Score',
+      id === 'spatial-span' ? '' : e.unit === 'ms' ? ' ms' : ' pts', !!e.lower]];
+    return main.concat((MEASURES[id] || []).map(function (m) {
+      return [m[0], m[1], m[2], m[3] === undefined ? false : m[3]];
+    }));
+  }
+  function fmt(v, unit) {
+    if (v === null || v === undefined || isNaN(v)) return '—';
+    return (Math.round(v * 100) / 100) + unit;
+  }
+
+  EXERCISES.forEach(function (e) { BY_ID[e.id] = e; });
   var AREAS = [
     { id: 'memory', name: 'Memory' }, { id: 'attention', name: 'Attention' }, { id: 'speed', name: 'Speed' },
     { id: 'problem', name: 'Reasoning' }, { id: 'flex', name: 'Flexibility' }
   ];
-  var BY_ID = {};
-  EXERCISES.forEach(function (e) { BY_ID[e.id] = e; });
 
   /* Daily training rotates through three sets so every exercise comes round. */
   var DAILY_SETS = [
@@ -205,10 +264,11 @@
   function writeList(key, list, limit) {
     try { localStorage.setItem(key, JSON.stringify(list.slice(-limit))); } catch (e) {}
   }
-  function logSession(id, score) {
+  function logSession(id, score, detail) {
     var log = readList(LOG_KEY);
     var run = getRun();
     var entry = { id: id, s: score, t: Date.now() };
+    if (detail && Object.keys(detail).length) entry.d = detail;
     if (run && run.ids[run.i] === id) entry.p = run.key;
     log.push(entry);
     writeList(LOG_KEY, log, LOG_LIMIT);
@@ -352,13 +412,69 @@
     return Math.round(lower ? -pct : pct);
   }
 
+  /* ---------- personal bests per measure ---------- */
+  /** Updates data.bests; returns the keys beaten this play (not on the first play). */
+  function measureBests(id, data, score, detail) {
+    var first = !data.sessions && data.best === null;
+    data.bests = data.bests || {};
+    if (data.bests.s === undefined && data.best !== null) data.bests.s = data.best;
+    var out = [];
+    measures(id).forEach(function (m) {
+      if (m[3] === null) return;
+      var v = m[0] === 's' ? score : detail[m[0]];
+      if (v === null || v === undefined || isNaN(v)) return;
+      var b = data.bests[m[0]];
+      if (b === undefined || b === null) { data.bests[m[0]] = v; return; }
+      if (m[3] ? v < b : v > b) { data.bests[m[0]] = v; out.push(m[0]); }
+    });
+    var low = !!BY_ID[id].lower;
+    if (!first && data.best !== null && (low ? score < data.best : score > data.best) && out.indexOf('s') < 0) out.push('s');
+    return out;
+  }
+
+  /* ---------- result card: this session beside the last one ---------- */
+  function renderCompare(id, now, prev, pbs) {
+    var card = document.querySelector('.result');
+    if (!card) return;
+    var old = card.querySelector('.compare'); if (old) old.remove();
+    var box = document.createElement('div');
+    box.className = 'compare';
+    var rows = measures(id).filter(function (m) { return m[3] !== null; });
+    if (!prev) {
+      box.innerHTML = '<p class="compare__head">First session on this device. Next time each measure is compared with this one.</p>';
+    } else {
+      box.innerHTML = '<p class="compare__head">Since your last session</p><ul class="compare__list">' + rows.map(function (m) {
+        var v = m[0] === 's' ? now.s : now.d[m[0]];
+        var p = m[0] === 's' ? prev.s : (prev.d || {})[m[0]];
+        var delta = '', cls = 'same';
+        if (v === undefined || v === null) return '';
+        if (p === undefined || p === null) { delta = 'new'; cls = 'same'; }
+        else {
+          var diff = Math.round((v - p) * 100) / 100;
+          if (diff === 0) delta = 'same';
+          else {
+            var better = m[3] ? diff < 0 : diff > 0;
+            cls = better ? 'up' : 'down';
+            var u = m[2].charAt(0) === '/' ? '' : m[2];
+            delta = (diff > 0 ? '+' : '−') + Math.abs(diff) + u;
+          }
+        }
+        var pb = pbs.indexOf(m[0]) >= 0 ? '<em>Best</em>' : '';
+        return '<li><span>' + m[1] + '</span><b>' + fmt(v, m[2]) + '</b><i class="' + cls + '">' + delta + '</i>' + pb + '</li>';
+      }).join('') + '</ul>';
+    }
+    var actions = card.querySelector('.result-actions');
+    card.insertBefore(box, actions);
+  }
+
   window.Cogent = {
     read: read, record: record, resetAll: resetAll, renderRecords: renderRecords,
     relTime: relTime, $: $, wait: wait, shuffle: shuffle, median: median, countdown: countdown,
     EXERCISES: EXERCISES, AREAS: AREAS, byId: BY_ID, programmes: function () {
       return PROGRAMMES.map(function (p) { return programme(p.key); });
     },
-    programme: programme, getRun: getRun, setRun: setRun, stats: stats
+    programme: programme, getRun: getRun, setRun: setRun, stats: stats,
+    measures: measures, fmt: fmt, sparkline: sparkline
   };
 
   function boot() { renderRecords(); runBar(); }

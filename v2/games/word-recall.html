@@ -363,7 +363,7 @@
     s.token++;
     setMain(null);
     phase(3);
-    var rec = Cogent.record('word-recall', s.score);
+    var rec = Cogent.record('word-recall', s.score, { detail: { hit: s.targets ? Math.round(s.hits / s.targets * 100) : 0, fa: s.fa, len: s.longest } });
     var pct = s.targets ? Math.round(s.hits / s.targets * 100) : 0;
     $('#resScore').textContent = s.score;
     $('#resHit').textContent = pct + '%';

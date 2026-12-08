@@ -259,7 +259,7 @@
     var acc = Math.round(correct / TRIALS * 100);
     var mr = Cogent.median(s.rep), ms = Cogent.median(s.swi);
     var cost = s.rep.length && s.swi.length ? ms - mr : null;
-    var rec = Cogent.record('rule-switch', s.score);
+    var rec = Cogent.record('rule-switch', s.score, { detail: { acc: acc, rep: s.rep.length ? mr : null, swi: s.swi.length ? ms : null, cost: cost } });
     $('#resScore').textContent = s.score;
     $('#resAcc').textContent = acc + '%';
     $('#resRep').textContent = s.rep.length ? mr + ' ms' : '—';

@@ -178,12 +178,22 @@
     }
   }
 
-  function gridSize(n) { return n <= 4 ? 3 : n <= 9 ? 4 : n <= 14 ? 5 : 6; }
-  function tierFor(n) { return n <= 7 ? 0 : n <= 14 ? 1 : 2; }
+  // Standard grows from 3×3 to 6×6 and from clear to subtle differences.
+  // Easy stays on small grids with clear differences; Hard starts large and subtle.
+  function gridSize(n) {
+    if (s.mode === 'easy') return n <= 10 ? 3 : 4;
+    if (s.mode === 'hard') return n <= 10 ? 5 : 6;
+    return n <= 4 ? 3 : n <= 9 ? 4 : n <= 14 ? 5 : 6;
+  }
+  function tierFor(n) {
+    if (s.mode === 'easy') return 0;
+    if (s.mode === 'hard') return n <= 6 ? 1 : 2;
+    return n <= 7 ? 0 : n <= 14 ? 1 : 2;
+  }
 
   // ---------- Session ----------
   var s;
-  function fresh() { return { n: 0, score: 0, streak: 0, bestStreak: 0, found: 0, rts: [], odd: -1, t0: 0, live: false }; }
+  function fresh() { return { mode: Cogent.getMode('spot-odd'), running: false, n: 0, score: 0, streak: 0, bestStreak: 0, found: 0, rts: [], odd: -1, t0: 0, live: false }; }
 
   function prompt(t, sub) { $('#promptTitle').textContent = t; $('#promptSub').textContent = sub || ''; }
   function hud(rt) {
@@ -196,6 +206,7 @@
 
   function start() {
     s = fresh();
+    s.running = true; picker && picker.lock(true);
     result.classList.remove('is-open');
     startBtn.hidden = true;
     idleNote.hidden = true;
@@ -255,9 +266,10 @@
   });
 
   function end() {
+    s.running = false; picker && picker.lock(false);
     var med = Cogent.median(s.rts);
     var fast = s.rts.length ? Math.min.apply(null, s.rts) : 0;
-    var rec = Cogent.record('spot-odd', s.score, { detail: { found: s.found, med: s.rts.length ? Math.round(med / 10) / 100 : null, fast: s.rts.length ? Math.round(fast / 10) / 100 : null, streak: s.bestStreak } });
+    var rec = Cogent.record(Cogent.modeKey('spot-odd'), s.score, { detail: { found: s.found, med: s.rts.length ? Math.round(med / 10) / 100 : null, fast: s.rts.length ? Math.round(fast / 10) / 100 : null, streak: s.bestStreak } });
     $('#resScore').textContent = s.score;
     $('#resFound').textContent = s.found + '/' + TRIALS;
     $('#resMed').textContent = s.rts.length ? (med / 1000).toFixed(2) + 's' : '—';
@@ -267,7 +279,7 @@
     if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
     else if (s.found < TRIALS * .75) note = 'Some guesses missed. A half-second check before clicking usually pays for itself on the big grids.';
     else if (med > 2500) note = 'Accurate but deliberate. Try taking in the whole grid at once instead of reading it row by row.';
-    else note = 'Fast and accurate. The 6×6 grids at the end are where most of the points are.';
+    else note = s.mode === 'easy' ? 'Fast and accurate. Try Standard next: its grids grow to 6×6.' : 'Fast and accurate. The 6×6 grids are where most of the points are.';
     $('#resNote').innerHTML = note;
     result.classList.add('is-open');
     prompt('', '');
@@ -275,6 +287,7 @@
 
   document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
   s = fresh();
+  var picker = Cogent.modePicker('spot-odd', null, function () { return s && s.running; });
 })();
 </script>
 </body>

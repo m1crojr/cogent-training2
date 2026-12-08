@@ -31,7 +31,9 @@
   /** Record a finished session. Returns { isBest, prevBest, data }.
       opts.lower: a smaller score is better (milliseconds). */
   function record(id, score, opts) {
-    var data = read(id);
+    var key = id; id = baseId(key);
+    var variant = key.indexOf('~') > 0 ? key.split('~')[1] : '';
+    var data = read(key);
     var lower = !!(opts && opts.lower);
     var detail = (opts && opts.detail) || {};
     var prevPlay = data.plays && data.plays.length ? data.plays[data.plays.length - 1] : null;
@@ -48,9 +50,9 @@
     data.history.push(score);
     if (data.history.length > HISTORY_LIMIT) data.history = data.history.slice(-HISTORY_LIMIT);
     data.plays = (data.plays || []).concat([{ t: data.last, s: score, d: detail }]).slice(-HISTORY_LIMIT);
-    write(id, data);
-    logSession(id, score, detail);
-    var challengeMsg = checkChallenge(id, score, prevHistory);
+    write(key, data);
+    logSession(id, score, detail, variant);
+    var challengeMsg = variant ? null : checkChallenge(id, score, prevHistory);
     renderGoals(goalMessages(before, goals(), challengeMsg));
     renderCompare(id, { s: score, d: detail }, prevPlay, pbs);
     advanceRun(id);
@@ -114,8 +116,9 @@
       var html = '<div class="record-best">' + data.best + '<small>' + unit + ' best</small></div>' +
         '<dl class="record-figs"><div><dt>Last</dt><dd>' + last + '</dd></div><div><dt>Average' + (recent.length > 1 ? ' of ' + recent.length : '') + '</dt><dd>' + avg + '</dd></div>' +
         '<div><dt>Sessions</dt><dd>' + (data.sessions || 1) + '</dd></div></dl>';
-      html += bars(h.slice(-12), BY_ID[id] && BY_ID[id].lower, unit);
-      var ms = BY_ID[id] ? measures(id).slice(1).filter(function (m) { return m[3] !== null && data.bests && data.bests[m[0]] !== undefined && data.bests[m[0]] !== null; }) : [];
+      var bid = baseId(id);
+      html += bars(h.slice(-12), BY_ID[bid] && BY_ID[bid].lower, unit);
+      var ms = BY_ID[bid] ? measures(bid).slice(1).filter(function (m) { return m[3] !== null && data.bests && data.bests[m[0]] !== undefined && data.bests[m[0]] !== null; }) : [];
       if (ms.length) {
         html += '<p class="record-h">Best on each measure</p><dl class="record-pbs">' + ms.map(function (m) {
           return '<div><dt>' + m[1] + '</dt><dd>' + fmt(data.bests[m[0]], m[2]) + '</dd></div>';
@@ -198,7 +201,7 @@
   /* The measures each exercise saves beside its score: key, label, unit, lower is better. */
   var MEASURES = {
     'spatial-span':    [['correct', 'Sequences recalled', ''], ['trials', 'Sequences shown', '', null]],
-    'word-recall':     [['hit', 'Words recognised', '%'], ['fa', 'False picks', '', true], ['len', 'Longest list', ' words']],
+    'word-recall':     [['hit', 'Words recognised', '%'], ['fa', 'False picks', '', true], ['len', 'Longest list', ' words'], ['del', 'Delayed check', '%']],
     'catch-nuggets':   [['acc', 'Accuracy', '%'], ['hits', 'Targets hit', ''], ['miss', 'Missed', '', true], ['fa', 'False alarms', '', true]],
     'spot-odd':        [['found', 'Found', '/20'], ['med', 'Median time', ' s', true], ['fast', 'Fastest', ' s', true], ['streak', 'Longest streak', '']],
     'reaction-time':   [['avg', 'Average', ' ms', true], ['fast', 'Fastest', ' ms', true], ['slow', 'Slowest', ' ms', true], ['early', 'Too soon', '', true]],
@@ -269,11 +272,12 @@
   function writeList(key, list, limit) {
     try { localStorage.setItem(key, JSON.stringify(list.slice(-limit))); } catch (e) {}
   }
-  function logSession(id, score, detail) {
+  function logSession(id, score, detail, variant) {
     var log = readList(LOG_KEY);
     var run = getRun();
     var entry = { id: id, s: score, t: Date.now() };
     if (detail && Object.keys(detail).length) entry.d = detail;
+    if (variant) entry.v = variant;
     if (run && run.ids[run.i] === id) entry.p = run.key;
     log.push(entry);
     writeList(LOG_KEY, log, LOG_LIMIT);
@@ -387,6 +391,7 @@
     EXERCISES.forEach(function (e) {
       var data = read(e.id);
       var n = data.sessions || (data.best !== null ? 1 : 0);
+      modeKeys(e.id).forEach(function (k) { var v = read(k); n += v.sessions || 0; });
       sessions += n;
       if (n) tried++;
       perEx[e.id] = { data: data, sessions: n, change: change(data.history, e.lower) };
@@ -496,6 +501,72 @@
     card.insertBefore(box, card.querySelector('.result-actions'));
   }
 
+  /* ==========================================================================
+     Modes: levels and options inside an exercise. The first mode is the
+     standard one and keeps the exercise's own record; every other mode keeps
+     a record of its own under "<id>~<mode>", since its scores are not comparable.
+     ========================================================================== */
+  var MODES = {
+    'number-patterns': { label: 'Level', opts: [['', 'Mixed'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']] },
+    'spot-odd':        { label: 'Level', opts: [['', 'Standard'], ['easy', 'Easy'], ['hard', 'Hard']] },
+    'spatial-span':    { label: 'Grid',  opts: [['', '4 × 4'], ['5', '5 × 5'], ['6', '6 × 6']] },
+    'word-recall':     { label: 'Lists', opts: [['', 'Mixed words'], ['category', 'One category'], ['delayed', 'Delayed check']] },
+    'rule-switch':     { label: 'Pace',  opts: [['', 'Standard'], ['fast', 'Fast switching']] }
+  };
+  function baseId(key) { return String(key).split('~')[0]; }
+  function modeKeys(id) { return (MODES[id] ? MODES[id].opts.slice(1) : []).map(function (o) { return id + '~' + o[0]; }); }
+  function getMode(id) {
+    var m = MODES[id]; if (!m) return '';
+    var v = ''; try { v = localStorage.getItem('cogent:v2:mode:' + id) || ''; } catch (e) {}
+    return m.opts.some(function (o) { return o[0] === v; }) ? v : '';
+  }
+  function modeKey(id) { var v = getMode(id); return v ? id + '~' + v : id; }
+  function modeName(id) { var v = getMode(id), m = MODES[id]; return m ? m.opts.filter(function (o) { return o[0] === v; })[0][1] : ''; }
+
+  /** A segmented control in the stage head. onChange runs after a change; isLive() blocks changes mid-session. */
+  function modePicker(id, onChange, isLive) {
+    var m = MODES[id], head = document.querySelector('.stage-head');
+    if (!m || !head) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'modes';
+    wrap.setAttribute('role', 'radiogroup');
+    wrap.setAttribute('aria-label', m.label);
+    wrap.innerHTML = '<span class="modes__label">' + m.label + '</span><span class="modes__seg">' + m.opts.map(function (o) {
+      return '<button type="button" role="radio" data-mode="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') + '</span>';
+    function paint() {
+      var cur = getMode(id);
+      wrap.querySelectorAll('button').forEach(function (b) {
+        var on = b.getAttribute('data-mode') === cur;
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+      var rec = document.querySelector('[data-record]');
+      if (rec) {
+        rec.setAttribute('data-record', modeKey(id));
+        var h = rec.querySelector('h2'); if (h) h.textContent = 'Your record' + (getMode(id) ? ' · ' + modeName(id) : '');
+      }
+      renderRecords();
+    }
+    function choose(v) {
+      if (isLive && isLive()) return;
+      try { v ? localStorage.setItem('cogent:v2:mode:' + id, v) : localStorage.removeItem('cogent:v2:mode:' + id); } catch (e) {}
+      paint();
+      if (onChange) onChange(v);
+    }
+    wrap.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) choose(b.getAttribute('data-mode')); });
+    wrap.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var bs = Array.prototype.slice.call(wrap.querySelectorAll('button'));
+      var i = bs.findIndex(function (b) { return b.getAttribute('aria-checked') === 'true'; });
+      var j = (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+      e.preventDefault(); choose(bs[j].getAttribute('data-mode')); bs[j].focus();
+    });
+    head.appendChild(wrap);
+    paint();
+    return { lock: function (on) { wrap.classList.toggle('is-locked', !!on); wrap.querySelectorAll('button').forEach(function (b) { b.disabled = !!on; }); } };
+  }
+
   /* ---------- personal bests per measure ---------- */
   /** Updates data.bests; returns the keys beaten this play (not on the first play). */
   function measureBests(id, data, score, detail) {
@@ -559,7 +630,8 @@
     },
     programme: programme, getRun: getRun, setRun: setRun, stats: stats,
     measures: measures, fmt: fmt, sparkline: sparkline,
-    goals: goals, challenge: challenge, getTarget: getTarget, setTarget: setTarget
+    goals: goals, challenge: challenge, getTarget: getTarget, setTarget: setTarget,
+    MODES: MODES, getMode: getMode, modeKey: modeKey, modeName: modeName, modePicker: modePicker, modeKeys: modeKeys
   };
 
   function boot() { renderRecords(); runBar(); }

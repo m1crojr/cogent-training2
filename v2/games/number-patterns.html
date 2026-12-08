@@ -82,7 +82,7 @@
 
     <div class="board">
       <div class="view" id="view">
-        <p class="rule">Twelve sequences in three levels: steady steps, then changing steps, then two rules at once.</p>
+        <p class="rule" id="idleText">Twelve sequences in three levels: steady steps, then changing steps, then two rules at once.</p>
       </div>
 
       <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
@@ -114,7 +114,7 @@
         <li>Five numbers appear, then a gap.</li>
         <li>Find the rule that links them and pick the next number.</li>
         <li>After each answer the rule is shown, right or wrong.</li>
-        <li>Levels change every four sequences.</li>
+        <li>Mixed steps up a level every four sequences. Easy, Medium and Hard stay on one level.</li>
       </ol>
     </section>
     <section>
@@ -182,8 +182,9 @@
   var view = $('#view'), mainBtn = $('#mainBtn'), result = $('#result');
   var s = null, mainAction = null, answering = false;
 
-  function fresh() { return { n: 0, score: 0, ok: 0, okL3: 0, rts: [], p: null, t0: 0 }; }
-  function levelFor(n) { return n <= 4 ? 1 : n <= 8 ? 2 : 3; }
+  var FIXED = { easy: 1, medium: 2, hard: 3 };
+  function fresh() { return { n: 0, score: 0, ok: 0, okL3: 0, rts: [], p: null, t0: 0, mode: Cogent.getMode('number-patterns'), live: false }; }
+  function levelFor(n) { return FIXED[s.mode] || (n <= 4 ? 1 : n <= 8 ? 2 : 3); }
   function setMain(label, fn) { mainAction = fn; mainBtn.hidden = !label; if (label) mainBtn.textContent = label; }
   function hud() {
     $('#hudN').textContent = s.n; $('#hudScore').textContent = s.score; $('#hudOk').textContent = s.ok;
@@ -191,7 +192,7 @@
     $('#meter').style.width = (s.n / TOTAL * 100) + '%';
   }
 
-  function start() { s = fresh(); result.classList.remove('is-open'); next(); }
+  function start() { s = fresh(); s.live = true; picker && picker.lock(true); result.classList.remove('is-open'); next(); }
 
   function next() {
     s.n++;
@@ -234,15 +235,17 @@
 
   function end() {
     setMain(null);
-    var rec = Cogent.record('number-patterns', s.score, { detail: { ok: s.ok, l3: s.okL3, med: s.rts.length ? Math.round(Cogent.median(s.rts) / 100) / 10 : null } });
+    s.live = false; picker && picker.lock(false);
+    var mixed = !s.mode;
+    var rec = Cogent.record(Cogent.modeKey('number-patterns'), s.score, { detail: { ok: s.ok, l3: mixed ? s.okL3 : null, med: s.rts.length ? Math.round(Cogent.median(s.rts) / 100) / 10 : null } });
     var med = Cogent.median(s.rts);
     $('#resScore').textContent = s.score;
     $('#resOk').textContent = s.ok + '/' + TOTAL;
     $('#resMed').textContent = s.rts.length ? (med / 1000).toFixed(1) + 's' : '—';
-    $('#resL3').textContent = s.okL3 + '/4';
+    $('#resL3').textContent = mixed ? s.okL3 + '/4' : '—';
     var note;
     if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
-    else if (s.okL3 <= 1) note = 'Level 3 mixes two rules. Look at every other number, or at the gaps between gaps.';
+    else if (mixed && s.okL3 <= 1) note = 'Level 3 mixes two rules. Look at every other number, or at the gaps between gaps.';
     else if (s.ok === TOTAL) note = 'All twelve correct. The speed bonus is where the remaining points are.';
     else note = s.ok + ' of ' + TOTAL + ' correct. Writing out the gaps between numbers settles most sequences.';
     $('#resNote').innerHTML = note;
@@ -262,6 +265,15 @@
   });
 
   s = fresh();
+  var IDLE = {
+    '': 'Twelve sequences in three levels: steady steps, then changing steps, then two rules at once.',
+    easy: 'Twelve sequences with steady steps: the same amount added, taken away or multiplied.',
+    medium: 'Twelve sequences whose steps change: growing gaps, alternating steps, squares.',
+    hard: 'Twelve sequences with two rules at once: interleaved series, doubling gaps, multiply then add.'
+  };
+  function idle() { hud(); var t = $('#idleText'); if (t) t.textContent = IDLE[s.mode]; }
+  var picker = Cogent.modePicker('number-patterns', function () { s = fresh(); idle(); }, function () { return s && s.live; });
+  idle();
   setMain('Start', start);
 })();
 </script>

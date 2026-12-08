@@ -124,7 +124,7 @@
         <li>A blue or orange circle or square appears under a rule: Shape or Colour.</li>
         <li>Under Shape, circles go left and squares go right.</li>
         <li>Under Colour, blue goes left and orange goes right.</li>
-        <li>The rule changes on about four trials in ten. Read it every time.</li>
+        <li>The rule changes on about four trials in ten, or two in three on Fast switching. Read it every time.</li>
       </ol>
     </section>
     <section>
@@ -149,6 +149,11 @@
   var $ = Cogent.$, wait = Cogent.wait;
 
   var TRIALS = 40, LIMIT = 3500, GAP_MS = 400, P_SWITCH = .4;
+  // Fast switching: the rule changes on about two trials in three, with less time to answer.
+  function pace() {
+    var fast = Cogent.getMode('rule-switch') === 'fast';
+    LIMIT = fast ? 2000 : 3500; GAP_MS = fast ? 250 : 400; P_SWITCH = fast ? .65 : .4;
+  }
   var board = $('#board'), trialEl = $('#trial'), result = $('#result'), startBtn = $('#startBtn');
   var sides = Array.prototype.slice.call(document.querySelectorAll('.side'));
   var s = null;
@@ -191,7 +196,9 @@
 
   async function start() {
     if (s && s.live) return;
+    pace();
     s = fresh();
+    picker && picker.lock(true);
     result.classList.remove('is-open');
     startBtn.hidden = true;
     trialEl.innerHTML = '';
@@ -219,7 +226,7 @@
       });
       clearTimeout(me.timer); me.resolve = null; me.i++;
       if (got === null) {
-        me.slow++; $('#feedback').textContent = 'Too slow. Answer within three and a half seconds.'; hud(null);
+        me.slow++; $('#feedback').textContent = 'Too slow. Answer within ' + (LIMIT === 2000 ? 'two seconds.' : 'three and a half seconds.'); hud(null);
       } else if (got.side === t.ans) {
         if (!t.first) (t.sw ? me.swi : me.rep).push(got.rt);
         me.score += Math.max(10, Math.round(120 - got.rt / 15));
@@ -253,13 +260,14 @@
 
   function end() {
     s.live = false;
+    picker && picker.lock(false);
     enable(false); highlight(null);
     trialEl.innerHTML = '';
     var correct = TRIALS - s.err - s.slow;
     var acc = Math.round(correct / TRIALS * 100);
     var mr = Cogent.median(s.rep), ms = Cogent.median(s.swi);
     var cost = s.rep.length && s.swi.length ? ms - mr : null;
-    var rec = Cogent.record('rule-switch', s.score, { detail: { acc: acc, rep: s.rep.length ? mr : null, swi: s.swi.length ? ms : null, cost: cost } });
+    var rec = Cogent.record(Cogent.modeKey('rule-switch'), s.score, { detail: { acc: acc, rep: s.rep.length ? mr : null, swi: s.swi.length ? ms : null, cost: cost } });
     $('#resScore').textContent = s.score;
     $('#resAcc').textContent = acc + '%';
     $('#resRep').textContent = s.rep.length ? mr + ' ms' : '—';
@@ -276,6 +284,7 @@
   }
 
   document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+  var picker = Cogent.modePicker('rule-switch', null, function () { return s && s.live; });
 })();
 </script>
 </body>

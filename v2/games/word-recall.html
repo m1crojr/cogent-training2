@@ -153,7 +153,7 @@
         <li>Words appear one at a time. Read each one and try to hold on to it.</li>
         <li>Answer five quick sums. This stops you rehearsing the list in your head.</li>
         <li>Select every word you saw from a mix of old and new words.</li>
-        <li>Lists get longer when you do well and shorter when you struggle.</li>
+        <li>Lists get longer when you do well and shorter when you struggle. One category keeps each list to one kind of thing; Delayed check adds a last test on every list.</li>
       </ol>
     </section>
     <section>
@@ -189,6 +189,21 @@
     'tablet','teapot','temple','thimble','ticket','timber','tunnel','turnip','valley','velvet',
     'violin','wagon','walnut','window','winter','wizard','zipper','barrel','bridge','cactus'];
 
+  // One category: every list and its new words come from the same category, so they are harder to tell apart.
+  var CATEGORIES = {
+    Animals: ['badger','beaver','bison','camel','cobra','condor','coyote','donkey','eagle','ferret','gecko','gerbil','goose','hamster','heron','jackal',
+      'koala','lemur','llama','lobster','magpie','monkey','moose','otter','panda','parrot','pelican','puffin','raven','squid','tiger','turtle','walrus','weasel','zebra'],
+    Food: ['apple','bagel','banana','biscuit','butter','carrot','cashew','cheese','cherry','cookie','donut','garlic','ginger','honey','lentil','mango',
+      'muffin','noodle','olive','onion','pancake','peanut','pickle','potato','pretzel','radish','raisin','tomato','waffle','yogurt','almond','celery','cabbage','melon'],
+    Home: ['blender','broom','chair','closet','cushion','doormat','dresser','faucet','freezer','hanger','heater','ladle','lamp','mattress','mixer','napkin',
+      'oven','plate','quilt','radio','sofa','spatula','sponge','stool','toaster','towel','tray','vase','whisk','wardrobe','cupboard','teacup','sink','shelf'],
+    Nature: ['boulder','canyon','cliff','comet','coral','creek','crater','delta','dune','forest','geyser','hill','jungle','lagoon','lake','marsh',
+      'moss','ocean','pond','prairie','rainbow','reef','river','summit','swamp','thunder','tide','tundra','volcano','waterfall','cave','fjord','meteor','breeze'],
+    Clothing: ['sweater','scarf','mitten','boot','sandal','slipper','glove','beret','bonnet','blazer','blouse','cardigan','collar','gown','hoodie','kimono',
+      'legging','loafer','necktie','overcoat','pajamas','poncho','raincoat','shawl','skirt','sneaker','sock','tuxedo','vest','waistcoat','turban','sombrero','parka','bowtie']
+  };
+  var DELAYED_OLD = 8, DELAYED_NEW = 8;
+
   var ROUNDS = 4, START_LEN = 6, MIN_LEN = 5, MAX_LEN = 14, SUMS = 5;
   var WORD_MS = 1500, BLANK_MS = 350;
 
@@ -197,7 +212,9 @@
 
   function fresh() {
     return { round: 1, len: START_LEN, score: 0, hits: 0, targets: 0, fa: 0, mathOk: 0, mathAll: 0,
-             longest: 0, used: new Set(), list: [], foils: [], picked: new Set(), token: 0 };
+             longest: 0, used: new Set(), list: [], foils: [], picked: new Set(), token: 0,
+             mode: Cogent.getMode('word-recall'), running: false, cats: shuffle(Object.keys(CATEGORIES)), cat: null,
+             studied: [], delayed: null, delHit: 0, delFa: 0 };
   }
 
   function prompt(t, sub) { $('#promptTitle').textContent = t; $('#promptSub').textContent = sub || ''; }
@@ -217,8 +234,9 @@
   function draw(html) { view.innerHTML = html; }
 
   function pickWords(n) {
-    var pool = WORDS.filter(function (w) { return !s.used.has(w); });
-    if (pool.length < n) { s.used.clear(); pool = WORDS.slice(); }
+    var bank = s.cat ? CATEGORIES[s.cat] : WORDS;
+    var pool = bank.filter(function (w) { return !s.used.has(w); });
+    if (pool.length < n) { s.used.clear(); pool = bank.slice(); }
     var out = shuffle(pool).slice(0, n);
     out.forEach(function (w) { s.used.add(w); });
     return out;
@@ -226,6 +244,7 @@
 
   function start() {
     s = fresh();
+    s.running = true; picker && picker.lock(true);
     result.classList.remove('is-open');
     hud();
     round();
@@ -234,13 +253,15 @@
   // ---------- Study ----------
   async function round() {
     var token = ++s.token;
+    if (s.mode === 'category') { s.cat = s.cats[(s.round - 1) % s.cats.length]; s.used.clear(); }
     s.list = pickWords(s.len);
+    s.studied = s.studied.concat(s.list);
     s.foils = pickWords(s.len);
     s.picked = new Set();
     s.longest = Math.max(s.longest, s.len);
     hud(); phase(0);
     setMain(null);
-    prompt('Study', s.len + ' words, one at a time.');
+    prompt('Study' + (s.cat ? ' · ' + s.cat : ''), s.len + ' words, one at a time.' + (s.cat ? ' Every word is from this category.' : ''));
 
     draw('<div class="word is-out" id="word" aria-live="off"></div><div class="ticks" id="ticks">' +
          s.list.map(function () { return '<i></i>'; }).join('') + '</div>');
@@ -325,6 +346,7 @@
   }
 
   function check() {
+    if (s.delayed) return checkDelayed();
     var listSet = new Set(s.list), hit = 0, fa = 0, miss = 0;
     view.querySelectorAll('.chip').forEach(function (c) {
       var w = c.dataset.w, p = s.picked.has(w), t = listSet.has(w);
@@ -354,16 +376,63 @@
 
     if (s.round < ROUNDS) {
       setMain('Next round', function () { s.round++; round(); });
+    } else if (s.mode === 'delayed') {
+      setMain('One more check', delayedCheck);
     } else {
       setMain('See results', end);
     }
+  }
+
+  // ---------- Delayed check: words from any of the four lists, after everything else ----------
+  function delayedCheck() {
+    s.token++;
+    var old = shuffle(s.studied).slice(0, DELAYED_OLD);
+    var novel = shuffle(WORDS.filter(function (w) { return !s.used.has(w); })).slice(0, DELAYED_NEW);
+    s.delayed = { old: old, novel: novel };
+    s.picked = new Set();
+    phase(2);
+    prompt('Delayed check', 'Select every word that was on any of the four lists.');
+    var all = shuffle(old.concat(novel));
+    draw('<div class="chips" id="chips">' + all.map(function (w) {
+      return '<button class="chip" type="button" aria-pressed="false" data-w="' + w + '">' + w + '</button>';
+    }).join('') + '</div><span class="count" id="selCount">0 selected</span>');
+    view.querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () {
+        var w = c.dataset.w, on = !s.picked.has(w);
+        on ? s.picked.add(w) : s.picked.delete(w);
+        c.setAttribute('aria-pressed', String(on));
+        $('#selCount').textContent = s.picked.size + ' selected';
+      });
+    });
+    setMain('Check answers', check);
+  }
+  function checkDelayed() {
+    var oldSet = new Set(s.delayed.old), hit = 0, fa = 0;
+    view.querySelectorAll('.chip').forEach(function (c) {
+      var w = c.dataset.w, p = s.picked.has(w), t = oldSet.has(w);
+      c.disabled = true; c.removeAttribute('aria-pressed');
+      if (t && p) { c.classList.add('r-hit'); hit++; }
+      else if (!t && p) { c.classList.add('r-fa'); fa++; }
+      else if (t && !p) c.classList.add('r-miss');
+      else c.classList.add('r-cr');
+    });
+    s.delHit = hit; s.delFa = fa;
+    s.score += Math.max(0, hit * 10 - fa * 10);
+    hud();
+    $('#selCount').outerHTML = '<span class="count">' + hit + ' of ' + DELAYED_OLD + ' remembered after the delay</span>';
+    prompt(hit + ' of ' + DELAYED_OLD + ' recognised, ' + fa + ' false ' + (fa === 1 ? 'pick' : 'picks'), 'Words held over several minutes fade faster than words from the last list.');
+    s.delayed.done = true;
+    setMain('See results', end);
   }
 
   function end() {
     s.token++;
     setMain(null);
     phase(3);
-    var rec = Cogent.record('word-recall', s.score, { detail: { hit: s.targets ? Math.round(s.hits / s.targets * 100) : 0, fa: s.fa, len: s.longest } });
+    s.running = false; picker && picker.lock(false);
+    var detail = { hit: s.targets ? Math.round(s.hits / s.targets * 100) : 0, fa: s.fa, len: s.longest };
+    if (s.mode === 'delayed') detail.del = Math.round(s.delHit / DELAYED_OLD * 100);
+    var rec = Cogent.record(Cogent.modeKey('word-recall'), s.score, { detail: detail });
     var pct = s.targets ? Math.round(s.hits / s.targets * 100) : 0;
     $('#resScore').textContent = s.score;
     $('#resHit').textContent = pct + '%';
@@ -371,6 +440,8 @@
     $('#resLen').textContent = s.longest;
     $('#resMath').textContent = s.mathOk + '/' + s.mathAll;
     var note;
+    if (s.mode === 'delayed' && !rec.isBest) note = s.delHit + ' of ' + DELAYED_OLD + ' words came back in the delayed check, against ' + pct + '% straight after each list.';
+    else 
     if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
     else if (s.fa > s.hits / 3) note = 'Several new words felt familiar. Picking only the words you are sure of usually scores higher.';
     else if (pct >= 75) note = 'Strong recognition with few false picks. Longer lists are where it gets interesting.';
@@ -385,6 +456,7 @@
 
   s = fresh(); hud();
   setMain('Start', start);
+  var picker = Cogent.modePicker('word-recall', null, function () { return s && s.running; });
 })();
 </script>
 </body>

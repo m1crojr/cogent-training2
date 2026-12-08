@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rule Switch — Cogent v2</title>
+<meta name="description" content="Sort each shape by its form or its colour, whichever rule is showing. The rule changes without warning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Rule Switch ---------- */
+  :root { --c-left: #1f5fbf; --c-right: #d9661f; }
+  @media (prefers-color-scheme: dark) { :root { --c-left: #5b95ff; --c-right: #ff9a52; } }
+  .board { min-height: 400px; }
+  .trial { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .cue {
+    display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; border-radius: 999px;
+    font-size: 16px; font-weight: 500; border: 1px solid var(--line-strong); background: var(--surface);
+    transition: background-color .15s, color .15s, border-color .15s;
+  }
+  .cue svg { width: 16px; height: 16px; }
+  .cue[data-rule="colour"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .cue.is-switch { animation: cue-pop .3s var(--ease-spring); }
+  @keyframes cue-pop { from { transform: scale(.9); } to { transform: none; } }
+  .item { width: 150px; height: 150px; display: grid; place-items: center; }
+  .item svg { width: 100%; height: 100%; }
+  .item.flash { animation: shake .35s ease-out; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .side {
+    position: relative; min-height: 84px; padding: 14px 16px 14px 18px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left;
+    display: grid; gap: 6px; box-shadow: 0 1px 2px rgba(11,11,11,.05);
+    transition: border-color .12s, transform .12s var(--ease-out), background-color .12s;
+  }
+  .side:hover:not(:disabled) { border-color: var(--line-strong); }
+  .side:active:not(:disabled), .side.is-press { transform: scale(.98); background: var(--sunken); }
+  .side:disabled { cursor: default; opacity: .55; }
+  .side .k { position: absolute; top: 12px; right: 14px; }
+  .side .row { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink-2); }
+  .side .row b { font-weight: 500; color: var(--ink); min-width: 56px; }
+  .side .row svg { width: 16px; height: 16px; }
+  .side .row.on { color: var(--ink); }
+  .side .row:not(.on) { opacity: .45; }
+  .feedback { min-height: 22px; font-size: 14px; color: var(--ink-3); }
+  .idle-note { color: var(--ink-3); font-size: 15px; text-align: center; max-width: 40ch; }
+</style>
+</head>
+<body class="game" data-domain="flexibility">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Rule Switch</div>
+  <span class="topbar-meta">Flexibility · Task switching</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Rule Switch</h1>
+        <p class="stage-lede">Sort each shape by its form or by its colour, whichever rule is showing. The rule changes without warning.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Trial</div><div class="stat-value"><span id="hudN">0</span><span style="color:var(--ink-3)">/40</span></div></div>
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+      <div class="stat"><div class="stat-label">Errors</div><div class="stat-value bad" id="hudErr">0</div></div>
+      <div class="stat"><div class="stat-label">Last</div><div class="stat-value" id="hudRt">—</div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+
+    <div class="board" id="board">
+      <div class="trial" id="trial">
+        <p class="idle-note">Learn the two buttons below first. Each one answers one shape and one colour.</p>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Accuracy</div><div class="stat-value good" id="resAcc">0%</div></div>
+          <div><div class="stat-label">Same rule</div><div class="stat-value" id="resRep">—</div></div>
+          <div><div class="stat-label">After a switch</div><div class="stat-value" id="resSw">—</div></div>
+          <div><div class="stat-label">Switch cost</div><div class="stat-value" id="resCost">—</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="sides" id="sides">
+      <button class="side" type="button" data-side="L" disabled>
+        <span class="kbd k">F</span>
+        <span class="row" data-for="shape"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Shape</b>Circle</span>
+        <span class="row" data-for="colour"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--c-left)"/></svg><b>Colour</b>Blue</span>
+      </button>
+      <button class="side" type="button" data-side="R" disabled>
+        <span class="kbd k">J</span>
+        <span class="row" data-for="shape"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Shape</b>Square</span>
+        <span class="row" data-for="colour"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--c-right)"/></svg><b>Colour</b>Orange</span>
+      </button>
+    </div>
+
+    <div class="stage-foot">
+      <p class="feedback" id="feedback">Left answer: <span class="kbd">F</span> or <span class="kbd">←</span>. Right answer: <span class="kbd">J</span> or <span class="kbd">→</span>.</p>
+      <button class="btn" type="button" id="startBtn" data-action="start">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>A blue or orange circle or square appears under a rule: Shape or Colour.</li>
+        <li>Under Shape, circles go left and squares go right.</li>
+        <li>Under Colour, blue goes left and orange goes right.</li>
+        <li>The rule changes on about four trials in ten. Read it every time.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Measures</h2>
+      <dl class="facts">
+        <dt>Ability</dt><dd>Cognitive flexibility</dd>
+        <dt>Switch cost</dt><dd>After a switch minus same rule</dd>
+        <dt>Typical cost</dt><dd class="num">100–300 ms</dd>
+      </dl>
+    </section>
+    <section data-record="rule-switch" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$, wait = Cogent.wait;
+
+  var TRIALS = 40, LIMIT = 3500, GAP_MS = 400, P_SWITCH = .4;
+  var board = $('#board'), trialEl = $('#trial'), result = $('#result'), startBtn = $('#startBtn');
+  var sides = Array.prototype.slice.call(document.querySelectorAll('.side'));
+  var s = null;
+
+  var ICON = {
+    shape: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" transform="translate(-1 0)"/></svg>',
+    colour: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="8" r="4" fill="var(--c-left)"/><circle cx="10.5" cy="8" r="4" fill="var(--c-right)"/></svg>'
+  };
+
+  function buildTrials() {
+    var list = [], rule = Math.random() < .5 ? 'shape' : 'colour';
+    for (var i = 0; i < TRIALS; i++) {
+      var sw = i > 0 && Math.random() < P_SWITCH;
+      if (sw) rule = rule === 'shape' ? 'colour' : 'shape';
+      var shape = Math.random() < .5 ? 'circle' : 'square';
+      var colour = Math.random() < .5 ? 'blue' : 'orange';
+      var ans = rule === 'shape' ? (shape === 'circle' ? 'L' : 'R') : (colour === 'blue' ? 'L' : 'R');
+      list.push({ rule: rule, shape: shape, colour: colour, ans: ans, sw: sw, first: i === 0 });
+    }
+    return list;
+  }
+
+  function fresh() { return { list: buildTrials(), i: 0, score: 0, err: 0, slow: 0, rep: [], swi: [], live: false, t0: 0, resolve: null }; }
+  function hud(rt) {
+    $('#hudN').textContent = s.i; $('#hudScore').textContent = s.score; $('#hudErr').textContent = s.err + s.slow;
+    if (rt !== undefined) $('#hudRt').textContent = rt === null ? '—' : rt;
+    $('#meter').style.width = (s.i / TRIALS * 100) + '%';
+  }
+  function enable(on) { sides.forEach(function (b) { b.disabled = !on; }); }
+  function highlight(rule) {
+    document.querySelectorAll('.side .row').forEach(function (r) { r.classList.toggle('on', !rule || r.dataset.for === rule); });
+  }
+
+  function itemSvg(t) {
+    var fill = t.colour === 'blue' ? 'var(--c-left)' : 'var(--c-right)';
+    return t.shape === 'circle'
+      ? '<svg viewBox="0 0 100 100" role="img" aria-label="' + t.colour + ' circle"><circle cx="50" cy="50" r="40" style="fill:' + fill + '"/></svg>'
+      : '<svg viewBox="0 0 100 100" role="img" aria-label="' + t.colour + ' square"><rect x="14" y="14" width="72" height="72" rx="8" style="fill:' + fill + '"/></svg>';
+  }
+
+  async function start() {
+    if (s && s.live) return;
+    s = fresh();
+    result.classList.remove('is-open');
+    startBtn.hidden = true;
+    trialEl.innerHTML = '';
+    hud(null);
+    await Cogent.countdown(board);
+    s.live = true;
+    enable(true);
+    run();
+  }
+
+  async function run() {
+    var me = s;
+    while (me.i < TRIALS && me === s) {
+      var t = me.list[me.i];
+      trialEl.innerHTML =
+        '<span class="cue' + (t.sw ? ' is-switch' : '') + '" data-rule="' + t.rule + '">' + ICON[t.rule] + (t.rule === 'shape' ? 'Shape' : 'Colour') + '</span>' +
+        '<div class="item" id="item"></div>';
+      highlight(t.rule);
+      await wait(GAP_MS);
+      if (me !== s) return;
+      $('#item').innerHTML = itemSvg(t);
+      var got = await new Promise(function (res) {
+        me.resolve = res; me.t0 = performance.now();
+        me.timer = setTimeout(function () { res(null); }, LIMIT);
+      });
+      clearTimeout(me.timer); me.resolve = null; me.i++;
+      if (got === null) {
+        me.slow++; $('#feedback').textContent = 'Too slow. Answer within three and a half seconds.'; hud(null);
+      } else if (got.side === t.ans) {
+        if (!t.first) (t.sw ? me.swi : me.rep).push(got.rt);
+        me.score += Math.max(10, Math.round(120 - got.rt / 15));
+        $('#feedback').textContent = '';
+        hud(got.rt);
+      } else {
+        me.err++;
+        $('#item').classList.add('flash');
+        $('#feedback').textContent = 'The rule was ' + (t.rule === 'shape' ? 'Shape: a ' + t.shape : 'Colour: ' + t.colour) + ' goes ' + (t.ans === 'L' ? 'left' : 'right') + '.';
+        hud(got.rt);
+        await wait(700);
+      }
+      $('#item') && ($('#item').innerHTML = '');
+    }
+    if (me === s) end();
+  }
+
+  function respond(side) {
+    if (!s || !s.resolve) return;
+    var b = sides[side === 'L' ? 0 : 1];
+    b.classList.add('is-press'); setTimeout(function () { b.classList.remove('is-press'); }, 120);
+    s.resolve({ side: side, rt: Math.round(performance.now() - s.t0) });
+  }
+  sides.forEach(function (b) { b.addEventListener('click', function () { respond(b.dataset.side); }); });
+  document.addEventListener('keydown', function (e) {
+    if (!s || !s.resolve) return;
+    var k = e.key.toLowerCase();
+    if (k === 'f' || e.key === 'ArrowLeft') { e.preventDefault(); respond('L'); }
+    else if (k === 'j' || e.key === 'ArrowRight') { e.preventDefault(); respond('R'); }
+  });
+
+  function end() {
+    s.live = false;
+    enable(false); highlight(null);
+    trialEl.innerHTML = '';
+    var correct = TRIALS - s.err - s.slow;
+    var acc = Math.round(correct / TRIALS * 100);
+    var mr = Cogent.median(s.rep), ms = Cogent.median(s.swi);
+    var cost = s.rep.length && s.swi.length ? ms - mr : null;
+    var rec = Cogent.record('rule-switch', s.score);
+    $('#resScore').textContent = s.score;
+    $('#resAcc').textContent = acc + '%';
+    $('#resRep').textContent = s.rep.length ? mr + ' ms' : '—';
+    $('#resSw').textContent = s.swi.length ? ms + ' ms' : '—';
+    $('#resCost').textContent = cost === null ? '—' : (cost > 0 ? '+' : '') + cost + ' ms';
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.err >= 6) note = s.err + ' sorts went by the old rule. Glance at the rule before the shape on every trial.';
+    else if (cost !== null && cost > 250) note = 'A switch costs you ' + cost + ' ms. That reset time is what this task trains.';
+    else note = 'A switch costs you ' + (cost === null ? 'little' : cost + ' ms') + ', with ' + acc + '% of trials sorted correctly.';
+    $('#resNote').innerHTML = note;
+    $('#feedback').innerHTML = 'Left answer: <span class="kbd">F</span> or <span class="kbd">←</span>. Right answer: <span class="kbd">J</span> or <span class="kbd">→</span>.';
+    result.classList.add('is-open');
+  }
+
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+})();
+</script>
+</body>
+</html>

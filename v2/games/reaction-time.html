@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaction Time — Cogent v2</title>
+<meta name="description" content="Press the moment the panel changes colour. Eight trials, reported in milliseconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Reaction Time ---------- */
+  .board { padding: 0; min-height: 0; display: block; }
+  .pad {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 480px;
+    border: 0; border-radius: inherit; cursor: pointer;
+    display: grid; place-items: center; text-align: center;
+    background: var(--surface); color: var(--ink);
+    transition: background-color .12s linear, color .12s linear;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
+  }
+  .pad:disabled { cursor: default; }
+  .pad[data-state="wait"]  { background: var(--sunken); }
+  .pad[data-state="go"]    { background: var(--action); color: var(--action-ink); transition: none; }
+  .pad[data-state="early"] { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--bad); }
+  .pad[data-state="shown"] { background: var(--surface); }
+  .pad-main { font-family: var(--font-mono); font-size: clamp(48px, 9vw, 96px); font-weight: 500; letter-spacing: -.05em; line-height: 1; }
+  .pad-main small { font-size: .32em; letter-spacing: 0; margin-left: .2em; color: inherit; opacity: .6; }
+  .pad-sub { margin-top: 12px; font-size: 15px; opacity: .75; }
+  .pad[data-state="go"] .pad-sub { opacity: .9; }
+
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 72px; margin-top: 20px; }
+  .bars i { flex: 1; min-width: 8px; background: color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 4px 4px 2px 2px; position: relative; }
+  .bars i.best { background: var(--action); }
+  .bars-legend { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+</style>
+</head>
+<body class="game" data-domain="speed">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Reaction Time</div>
+  <span class="topbar-meta">Speed · Simple reaction</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Reaction Time</h1>
+        <p class="stage-lede">Wait for the panel to change colour, then press as fast as you can.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Trial</div><div class="stat-value"><span id="hudTrial">0</span><span style="color:var(--ink-3)">/8</span></div></div>
+      <div class="stat"><div class="stat-label">Last</div><div class="stat-value" id="hudLast">—</div></div>
+      <div class="stat"><div class="stat-label">Median</div><div class="stat-value" id="hudMed">—</div></div>
+      <div class="stat"><div class="stat-label">Too soon</div><div class="stat-value bad" id="hudEarly">0</div></div>
+    </div>
+
+    <div class="board">
+      <button class="pad" id="pad" type="button" data-state="idle" aria-live="polite">
+        <span>
+          <span class="pad-main" id="padMain">Ready</span>
+          <span class="pad-sub" id="padSub" style="display:block">Press Start, then wait for the colour.</span>
+        </span>
+      </button>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete · median</p>
+        <p class="result-score"><span id="resScore">0</span><span style="font-size:.35em;color:var(--ink-3);letter-spacing:0;margin-left:.3em">ms</span></p>
+        <p class="result-note" id="resNote"></p>
+        <div class="bars" id="resBars" aria-hidden="true"></div>
+        <div class="bars-legend" aria-hidden="true"><span>Trial 1</span><span>Trial 8</span></div>
+        <div class="result-grid">
+          <div><div class="stat-label">Fastest</div><div class="stat-value" id="resFast">0</div></div>
+          <div><div class="stat-label">Slowest</div><div class="stat-value" id="resSlow">0</div></div>
+          <div><div class="stat-label">Too soon</div><div class="stat-value bad" id="resEarly">0</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <p class="hint">Click or tap the panel, or press <span class="kbd">Space</span>.</p>
+      <button class="btn" type="button" id="startBtn" data-action="start">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>The panel turns grey. Keep your finger ready.</li>
+        <li>After a random wait of one to four seconds it turns pink.</li>
+        <li>Press the moment it changes. Pressing early restarts that trial.</li>
+        <li>Your score is the median of eight trials, so one slip does not sink it.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Measures</h2>
+      <dl class="facts">
+        <dt>Ability</dt><dd>Simple visual reaction</dd>
+        <dt>Typical adult</dt><dd class="num">200–300 ms</dd>
+        <dt>Better is</dt><dd>Lower</dd>
+      </dl>
+      <p style="margin-top:14px;font-size:13px;color:var(--ink-3)">Screens and mice add their own delay, often 10 to 50 ms. Compare yourself on the same device.</p>
+    </section>
+    <section data-record="reaction-time" data-unit="ms">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$;
+
+  var TRIALS = 8, MIN_WAIT = 1000, MAX_WAIT = 4000;
+  var pad = $('#pad'), result = $('#result'), startBtn = $('#startBtn');
+  var s = null, timer = 0;
+
+  function fresh() { return { times: [], early: 0, state: 'idle', t0: 0, live: false }; }
+
+  function setPad(state, main, sub) {
+    s && (s.state = state);
+    pad.dataset.state = state;
+    $('#padMain').innerHTML = main;
+    $('#padSub').textContent = sub || '';
+  }
+
+  function hud() {
+    $('#hudTrial').textContent = s.times.length;
+    var last = s.times[s.times.length - 1];
+    $('#hudLast').textContent = last ? last : '—';
+    $('#hudMed').textContent = s.times.length ? Cogent.median(s.times) : '—';
+    $('#hudEarly').textContent = s.early;
+  }
+
+  function start() {
+    clearTimeout(timer);
+    s = fresh(); s.live = true;
+    result.classList.remove('is-open');
+    startBtn.hidden = true;
+    pad.disabled = false;
+    hud();
+    arm();
+    pad.focus({ preventScroll: true });
+  }
+
+  function arm() {
+    setPad('wait', 'Wait', 'Press when the panel turns pink.');
+    var delay = MIN_WAIT + Math.random() * (MAX_WAIT - MIN_WAIT);
+    timer = setTimeout(function () {
+      setPad('go', 'Now', '');
+      // Time from the frame the colour is painted, not from when we asked for it.
+      requestAnimationFrame(function () { s.t0 = performance.now(); });
+    }, delay);
+  }
+
+  function press() {
+    if (!s || !s.live) return;
+    if (s.state === 'wait') {
+      clearTimeout(timer);
+      s.early++; hud();
+      setPad('early', 'Too soon', 'Wait for the colour. This trial restarts.');
+      s.state = 'pause';
+      timer = setTimeout(arm, 1100);
+      return;
+    }
+    if (s.state !== 'go' || !s.t0) return;
+    var rt = Math.round(performance.now() - s.t0);
+    s.t0 = 0;
+    s.times.push(rt);
+    hud();
+    setPad('shown', rt + '<small>ms</small>', s.times.length < TRIALS ? 'Next trial in a moment.' : 'That was the last one.');
+    s.state = 'pause';
+    timer = setTimeout(s.times.length < TRIALS ? arm : end, 1000);
+  }
+
+  pad.addEventListener('pointerdown', function (e) { if (e.button === 0 || e.pointerType !== 'mouse') { e.preventDefault(); press(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    if (s && s.live) { e.preventDefault(); if (!e.repeat) press(); }
+  });
+  pad.addEventListener('click', function (e) { e.preventDefault(); });
+
+  function end() {
+    s.live = false;
+    pad.disabled = true;
+    setPad('idle', 'Done', '');
+    var med = Cogent.median(s.times);
+    var fast = Math.min.apply(null, s.times), slow = Math.max.apply(null, s.times);
+    var rec = Cogent.record('reaction-time', med, { lower: true });
+    $('#resScore').textContent = med;
+    $('#resFast').textContent = fast;
+    $('#resSlow').textContent = slow;
+    $('#resEarly').textContent = s.early;
+    var bars = $('#resBars'); bars.innerHTML = '';
+    s.times.forEach(function (t) {
+      var i = document.createElement('i');
+      i.style.height = Math.max(8, Math.round(t / slow * 100)) + '%';
+      if (t === fast) i.className = 'best';
+      i.title = t + ' ms';
+      bars.appendChild(i);
+    });
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + ' ms.';
+    else if (s.early >= 3) note = 'Several early presses. Waiting for the change, rather than guessing it, usually lowers the median.';
+    else if (slow - fast > 200) note = 'Your times spread by ' + (slow - fast) + ' ms. Steadier attention between trials narrows that gap.';
+    else note = 'A median of ' + med + ' ms. Run it a few times on the same device to see your normal range.';
+    $('#resNote').innerHTML = note;
+    result.classList.add('is-open');
+  }
+
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+  pad.disabled = true;
+})();
+</script>
+</body>
+</html>

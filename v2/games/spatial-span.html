@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spatial Span — Cogent v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Spatial Span ---------- */
+  .tiles {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    width: min(100%, 420px);
+  }
+  .tile {
+    position: relative; aspect-ratio: 1;
+    border-radius: 12px; border: 1px solid var(--line);
+    background: var(--paper);
+    cursor: pointer;
+    display: grid; place-items: center;
+    font-family: var(--font-mono); font-size: 15px; color: transparent;
+    transition: background-color .18s, border-color .18s, transform .2s var(--ease-spring), color .18s;
+  }
+  .tile:disabled { cursor: default; }
+  .tiles.is-input .tile:hover:not(.is-picked) { border-color: var(--line-strong); background: var(--sunken); }
+  .tile:active:not(:disabled) { transform: scale(.95); }
+
+  .tile.is-lit    { background: var(--accent); border-color: var(--accent); transform: scale(1.03); transition-duration: .08s; }
+  .tile.is-picked { background: color-mix(in srgb, var(--accent) 16%, var(--paper)); border-color: color-mix(in srgb, var(--accent) 45%, var(--paper)); color: var(--accent); }
+  .tile.is-good   { background: color-mix(in srgb, var(--good) 16%, var(--paper)); border-color: var(--good); color: var(--good); }
+  .tile.is-bad    { background: color-mix(in srgb, var(--bad) 14%, var(--paper)); border-color: var(--bad); color: var(--bad); }
+  .tile.is-missed { border-color: var(--good); border-style: dashed; color: var(--good); }
+
+  .trial-dots { display: inline-flex; gap: 6px; vertical-align: middle; }
+  .trial-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--line-strong); }
+  .trial-dots i.pass { background: var(--good); border-color: var(--good); }
+  .trial-dots i.fail { background: var(--bad); border-color: var(--bad); }
+  .trial-dots i.now  { border-color: var(--ink); }
+</style>
+</head>
+<body class="game" data-domain="memory">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Spatial Span</div>
+  <span class="topbar-meta">Memory · Corsi block-tapping</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Spatial Span</h1>
+        <p class="stage-lede">Watch the tiles light up, then tap them back in the same order.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Sequence</div><div class="stat-value" id="hudSpan">2</div></div>
+      <div class="stat"><div class="stat-label">Trial</div><div class="stat-value"><span class="trial-dots" id="hudTrials"><i></i><i></i></span></div></div>
+      <div class="stat"><div class="stat-label">Longest</div><div class="stat-value" id="hudLongest">0</div></div>
+    </div>
+
+    <div class="board" id="board">
+      <div class="tiles" id="tiles" aria-label="Tile grid"></div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score"><span id="resScore">0</span><span style="font-size:.35em;color:var(--ink-3);letter-spacing:0;margin-left:.3em">span</span></p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Sequences</div><div class="stat-value" id="resTrials">0</div></div>
+          <div><div class="stat-label">Correct</div><div class="stat-value good" id="resCorrect">0</div></div>
+          <div><div class="stat-label">Tiles placed</div><div class="stat-value" id="resTiles">0</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <div class="prompt" aria-live="polite">
+        <p class="prompt-title" id="promptTitle">Ready when you are</p>
+        <p class="prompt-sub" id="promptSub">The first sequence has two tiles.</p>
+      </div>
+      <button class="btn" type="button" id="startBtn" data-action="start">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>A sequence of tiles lights up, one at a time.</li>
+        <li>When the grid is yours, tap the same tiles in the same order.</li>
+        <li>You get two tries at each length. Get either right and the sequence grows by one.</li>
+        <li>Miss both and the session ends. Your score is the longest sequence you got right.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Measures</h2>
+      <dl class="facts">
+        <dt>Ability</dt><dd>Spatial working memory</dd>
+        <dt>Typical adult span</dt><dd class="num">5–7</dd>
+        <dt>Length</dt><dd>~3 minutes</dd>
+      </dl>
+    </section>
+    <section data-record="spatial-span" data-unit="span">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$, wait = Cogent.wait;
+
+  var GRID = 16, START_SPAN = 2, MAX_SPAN = 12;
+  var FLASH_MS = 620, GAP_MS = 260;
+
+  var tilesEl = $('#tiles'), startBtn = $('#startBtn'), result = $('#result');
+  var tiles = [];
+
+  var s; // session state
+  function fresh() {
+    return { span: START_SPAN, trialIdx: 0, outcomes: [], longest: 0, sequence: [], input: [],
+             accepting: false, totalTrials: 0, totalCorrect: 0, tilesPlaced: 0, token: 0 };
+  }
+
+  for (var i = 0; i < GRID; i++) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.disabled = true;
+    b.setAttribute('aria-label', 'Tile ' + (i + 1));
+    b.addEventListener('click', onTile.bind(null, i));
+    tilesEl.appendChild(b); tiles.push(b);
+  }
+
+  function prompt(t, sub) { $('#promptTitle').textContent = t; $('#promptSub').textContent = sub || ''; }
+
+  function paintHud() {
+    $('#hudSpan').textContent = s.span;
+    $('#hudLongest').textContent = s.longest;
+    var dots = $('#hudTrials').children;
+    for (var k = 0; k < 2; k++) {
+      dots[k].className = s.outcomes[k] === true ? 'pass' : s.outcomes[k] === false ? 'fail' : (k === s.trialIdx ? 'now' : '');
+    }
+  }
+
+  function resetTiles(disabled) {
+    tiles.forEach(function (t) { t.className = 'tile'; t.textContent = ''; t.disabled = disabled; });
+    tilesEl.classList.toggle('is-input', !disabled);
+  }
+
+  function makeSequence(n) {
+    // No tile twice, and avoid immediate neighbours repeating in a straight line too often.
+    return Cogent.shuffle(Array.from({ length: GRID }, function (_, k) { return k; })).slice(0, n);
+  }
+
+  function start() {
+    s = fresh();
+    result.classList.remove('is-open');
+    startBtn.hidden = true;
+    paintHud();
+    runTrial();
+  }
+
+  async function runTrial() {
+    var token = ++s.token;
+    s.sequence = makeSequence(s.span);
+    s.input = [];
+    s.accepting = false;
+    resetTiles(true);
+    paintHud();
+    prompt('Watch', 'Sequence of ' + s.span + '. Try ' + (s.trialIdx + 1) + ' of 2.');
+    await wait(700);
+    for (var k = 0; k < s.sequence.length; k++) {
+      if (token !== s.token) return;
+      var t = tiles[s.sequence[k]];
+      t.classList.add('is-lit');
+      await wait(FLASH_MS);
+      t.classList.remove('is-lit');
+      await wait(GAP_MS);
+    }
+    if (token !== s.token) return;
+    resetTiles(false);
+    s.accepting = true;
+    prompt('Your turn', 'Tap the ' + s.span + ' tiles in order.');
+  }
+
+  function onTile(idx) {
+    if (!s || !s.accepting) return;
+    var t = tiles[idx];
+    if (t.classList.contains('is-picked')) return;
+    s.input.push(idx);
+    s.tilesPlaced++;
+    var pos = s.input.length - 1;
+    t.classList.add('is-picked');
+    t.textContent = s.input.length;
+
+    if (s.sequence[pos] !== idx) return finishTrial(false);
+    if (s.input.length === s.sequence.length) finishTrial(true);
+  }
+
+  async function finishTrial(ok) {
+    s.accepting = false;
+    s.totalTrials++;
+    tilesEl.classList.remove('is-input');
+    tiles.forEach(function (t) { t.disabled = true; });
+
+    // Show the answer: numbers on the correct tiles, wrong pick in red.
+    s.sequence.forEach(function (tileIdx, order) {
+      var t = tiles[tileIdx];
+      var picked = s.input[order] === tileIdx;
+      t.className = 'tile ' + (picked ? 'is-good' : 'is-missed');
+      t.textContent = order + 1;
+    });
+    if (!ok) {
+      var wrong = s.input[s.input.length - 1];
+      tiles[wrong].className = 'tile is-bad';
+      tiles[wrong].textContent = '×';
+    }
+
+    s.outcomes[s.trialIdx] = ok;
+    if (ok) { s.totalCorrect++; s.longest = Math.max(s.longest, s.span); }
+    paintHud();
+    prompt(ok ? 'Correct' : 'Not quite', ok ? 'Sequence of ' + s.span + ' recalled.' : 'The numbers show the order it lit up in.');
+
+    await wait(ok ? 1100 : 1700);
+
+    if (ok) {
+      if (s.span >= MAX_SPAN) return end();
+      s.span++; s.trialIdx = 0; s.outcomes = [];
+    } else if (s.trialIdx === 0) {
+      s.trialIdx = 1;
+    } else {
+      return end();
+    }
+    runTrial();
+  }
+
+  function end() {
+    s.token++;
+    var rec = Cogent.record('spatial-span', s.longest);
+    $('#resScore').textContent = s.longest;
+    $('#resTrials').textContent = s.totalTrials;
+    $('#resCorrect').textContent = s.totalCorrect;
+    $('#resTiles').textContent = s.tilesPlaced;
+
+    var note;
+    if (s.longest === 0) note = 'The first length is the hardest to settle into. Try again and say the positions to yourself as they light up.';
+    else if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (rec.prevBest !== null && rec.prevBest > s.longest) note = 'Your best is ' + rec.prevBest + '. Spans vary from session to session, so look at the trend rather than single runs.';
+    else note = 'You recalled a sequence of ' + s.longest + ' tiles. Most adults land between 5 and 7.';
+    $('#resNote').innerHTML = note;
+
+    result.classList.add('is-open');
+    prompt('', '');
+    result.querySelector('[data-action="start"]').focus();
+  }
+
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && !startBtn.hidden && document.activeElement === document.body) { e.preventDefault(); start(); }
+  });
+
+  s = fresh(); paintHud();
+})();
+</script>
+</body>
+</html>

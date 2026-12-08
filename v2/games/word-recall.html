@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word List Recall — Cogent v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Word List Recall ---------- */
+  .board { min-height: 400px; }
+  .view { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+  /* Phase rail */
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .phase { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-3); }
+  .phase::before { content: ""; height: 3px; border-radius: 2px; background: var(--sunken); transition: background-color .3s; }
+  .phase.is-now { color: var(--ink); }
+  .phase.is-now::before { background: var(--accent); }
+  .phase.is-done::before { background: color-mix(in srgb, var(--accent) 35%, var(--sunken)); }
+
+  /* Study */
+  .word {
+    font-size: clamp(40px, 7vw, 64px); font-weight: 500; letter-spacing: -.04em; line-height: 1;
+    min-height: 1.2em;
+    transition: opacity .22s var(--ease-out), transform .3s var(--ease-out);
+  }
+  .word.is-out { opacity: 0; transform: translateY(6px); }
+  .ticks { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .ticks i { width: 18px; height: 3px; border-radius: 2px; background: var(--sunken); transition: background-color .2s; }
+  .ticks i.seen { background: color-mix(in srgb, var(--accent) 40%, var(--sunken)); }
+  .ticks i.now  { background: var(--accent); }
+
+  /* Interference */
+  .sum { font-family: var(--font-mono); font-size: clamp(34px, 6vw, 48px); letter-spacing: -.03em; }
+  .options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 440px); }
+  .opt {
+    position: relative; height: 56px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--paper);
+    font-family: var(--font-mono); font-size: 18px; cursor: pointer;
+    transition: border-color .15s, background-color .15s, transform .15s var(--ease-out);
+  }
+  .opt:hover { border-color: var(--line-strong); background: var(--sunken); }
+  .opt:active { transform: scale(.97); }
+  .opt .k { position: absolute; top: 5px; left: 7px; font-size: 10px; color: var(--ink-3); }
+  .opt.is-good { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 10%, var(--paper)); }
+  .opt.is-bad  { border-color: var(--bad);  color: var(--bad);  background: color-mix(in srgb, var(--bad) 10%, var(--paper)); }
+  .count { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+
+  /* Recognition */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 620px; }
+  .chip {
+    height: 38px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--paper);
+    font-size: 14px; cursor: pointer;
+    transition: border-color .15s, background-color .15s, color .15s, transform .2s var(--ease-spring);
+  }
+  .chip:hover { border-color: var(--line-strong); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip:disabled { cursor: default; }
+  .chip.r-hit  { background: color-mix(in srgb, var(--good) 14%, var(--paper)); border-color: var(--good); color: var(--good); }
+  .chip.r-fa   { background: color-mix(in srgb, var(--bad) 12%, var(--paper)); border-color: var(--bad); color: var(--bad); }
+  .chip.r-miss { border-style: dashed; border-color: var(--good); color: var(--ink-2); }
+  .chip.r-cr   { opacity: .35; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: var(--ink-3); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid; }
+
+  /* Round summary */
+  .round-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 520px); border: 1px solid var(--line); border-radius: var(--radius); }
+  .round-sum > div { padding: 12px 14px; }
+  .round-sum > div + div { border-left: 1px solid var(--line); }
+  .delta { font-family: var(--font-mono); font-size: 44px; letter-spacing: -.04em; line-height: 1; }
+  .muted { color: var(--ink-3); font-size: 14px; text-align: center; max-width: 44ch; }
+
+  @media (max-width: 520px) {
+    .options { grid-template-columns: repeat(2, 1fr); }
+    .round-sum { grid-template-columns: repeat(2, 1fr); }
+    .round-sum > div:nth-child(3) { border-left: 0; }
+    .round-sum > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body class="game" data-domain="memory">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Word List Recall</div>
+  <span class="topbar-meta">Memory · Delayed recognition</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Word List Recall</h1>
+        <p class="stage-lede">Study a list, solve a few sums to clear your head, then pick out the words you saw.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Round</div><div class="stat-value"><span id="hudRound">1</span><span style="color:var(--ink-3)">/4</span></div></div>
+      <div class="stat"><div class="stat-label">List length</div><div class="stat-value" id="hudLen">6</div></div>
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+    </div>
+
+    <div class="phases" aria-hidden="true">
+      <div class="phase" id="ph0">Study</div>
+      <div class="phase" id="ph1">Interference</div>
+      <div class="phase" id="ph2">Recognise</div>
+    </div>
+
+    <div class="board" id="board">
+      <div class="view" id="view">
+        <p class="muted">Four rounds. Each list is shown one word at a time, about two seconds per word.</p>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Recalled</div><div class="stat-value good" id="resHit">0%</div></div>
+          <div><div class="stat-label">False picks</div><div class="stat-value bad" id="resFa">0</div></div>
+          <div><div class="stat-label">Longest list</div><div class="stat-value" id="resLen">0</div></div>
+          <div><div class="stat-label">Sums correct</div><div class="stat-value" id="resMath">0/0</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <div class="prompt" aria-live="polite">
+        <p class="prompt-title" id="promptTitle">Ready when you are</p>
+        <p class="prompt-sub" id="promptSub">Round one starts with six words.</p>
+      </div>
+      <button class="btn" type="button" id="mainBtn">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Words appear one at a time. Read each one and try to hold on to it.</li>
+        <li>Answer five quick sums. This stops you rehearsing the list in your head.</li>
+        <li>Select every word you saw from a mix of old and new words.</li>
+        <li>Lists get longer when you do well and shorter when you struggle.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Scoring</h2>
+      <dl class="facts">
+        <dt>Word recognised</dt><dd class="num">+10</dd>
+        <dt>New word picked</dt><dd class="num">−10</dd>
+        <dt>Sum correct</dt><dd class="num">+2</dd>
+      </dl>
+    </section>
+    <section data-record="word-recall" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$, wait = Cogent.wait, shuffle = Cogent.shuffle;
+
+  // Concrete, familiar nouns of similar length — easier to picture, harder to tell apart.
+  var WORDS = ['anchor','apron','arrow','badge','basket','beacon','blanket','bottle','bucket','button',
+    'cabin','camera','candle','canvas','carpet','castle','cellar','chimney','cloak','compass',
+    'copper','cradle','crystal','curtain','dagger','desert','drawer','engine','fabric','falcon',
+    'feather','fence','fiddle','garden','glacier','goblet','gravel','hammer','harbor','helmet',
+    'hollow','island','jacket','kennel','kettle','ladder','lantern','lemon','lizard','magnet',
+    'marble','meadow','mirror','needle','nickel','orchard','oyster','paddle','parcel','pebble',
+    'pepper','pigeon','pillow','pistol','planet','pocket','pulley','puzzle','quarry','rabbit',
+    'ribbon','rocket','saddle','salmon','scroll','shovel','silver','socket','spider','statue',
+    'tablet','teapot','temple','thimble','ticket','timber','tunnel','turnip','valley','velvet',
+    'violin','wagon','walnut','window','winter','wizard','zipper','barrel','bridge','cactus'];
+
+  var ROUNDS = 4, START_LEN = 6, MIN_LEN = 5, MAX_LEN = 14, SUMS = 5;
+  var WORD_MS = 1500, BLANK_MS = 350;
+
+  var view = $('#view'), mainBtn = $('#mainBtn'), result = $('#result');
+  var s, mainAction = null;
+
+  function fresh() {
+    return { round: 1, len: START_LEN, score: 0, hits: 0, targets: 0, fa: 0, mathOk: 0, mathAll: 0,
+             longest: 0, used: new Set(), list: [], foils: [], picked: new Set(), token: 0 };
+  }
+
+  function prompt(t, sub) { $('#promptTitle').textContent = t; $('#promptSub').textContent = sub || ''; }
+  function setMain(label, fn) {
+    mainAction = fn;
+    if (!label) { mainBtn.hidden = true; return; }
+    mainBtn.hidden = false; mainBtn.textContent = label; mainBtn.disabled = false;
+  }
+  function phase(i) {
+    for (var k = 0; k < 3; k++) $('#ph' + k).className = 'phase' + (k < i ? ' is-done' : k === i ? ' is-now' : '');
+  }
+  function hud() {
+    $('#hudRound').textContent = Math.min(s.round, ROUNDS);
+    $('#hudLen').textContent = s.len;
+    $('#hudScore').textContent = s.score;
+  }
+  function draw(html) { view.innerHTML = html; }
+
+  function pickWords(n) {
+    var pool = WORDS.filter(function (w) { return !s.used.has(w); });
+    if (pool.length < n) { s.used.clear(); pool = WORDS.slice(); }
+    var out = shuffle(pool).slice(0, n);
+    out.forEach(function (w) { s.used.add(w); });
+    return out;
+  }
+
+  function start() {
+    s = fresh();
+    result.classList.remove('is-open');
+    hud();
+    round();
+  }
+
+  // ---------- Study ----------
+  async function round() {
+    var token = ++s.token;
+    s.list = pickWords(s.len);
+    s.foils = pickWords(s.len);
+    s.picked = new Set();
+    s.longest = Math.max(s.longest, s.len);
+    hud(); phase(0);
+    setMain(null);
+    prompt('Study', s.len + ' words, one at a time.');
+
+    draw('<div class="word is-out" id="word" aria-live="off"></div><div class="ticks" id="ticks">' +
+         s.list.map(function () { return '<i></i>'; }).join('') + '</div>');
+    var wordEl = $('#word'), ticks = $('#ticks').children;
+    await wait(600);
+    for (var i = 0; i < s.list.length; i++) {
+      if (token !== s.token) return;
+      ticks[i].className = 'now';
+      wordEl.textContent = s.list[i];
+      wordEl.classList.remove('is-out');
+      await wait(WORD_MS);
+      wordEl.classList.add('is-out');
+      await wait(BLANK_MS);
+      ticks[i].className = 'seen';
+    }
+    if (token !== s.token) return;
+    interference(token);
+  }
+
+  // ---------- Interference ----------
+  function makeSum() {
+    var r = Math.random(), a, b, q, ans;
+    if (r < .4)      { a = 12 + rand(38); b = 3 + rand(40); q = a + ' + ' + b; ans = a + b; }
+    else if (r < .7) { a = 30 + rand(60); b = 4 + rand(25); q = a + ' − ' + b; ans = a - b; }
+    else             { a = 3 + rand(9);   b = 3 + rand(9);  q = a + ' × ' + b; ans = a * b; }
+    var opts = new Set([ans]);
+    while (opts.size < 4) {
+      var d = (rand(2) ? 1 : -1) * (1 + rand(9));
+      if (Math.random() < .3) d = (rand(2) ? 10 : -10);
+      if (ans + d > 0) opts.add(ans + d);
+    }
+    return { q: q, ans: ans, opts: shuffle(Array.from(opts)) };
+  }
+  function rand(n) { return Math.floor(Math.random() * n); }
+
+  var keyHandler = null;
+  function interference(token) {
+    phase(1);
+    prompt('Interference', 'Pick the right answer. Keys 1–4 work too.');
+    var n = 0;
+    (function next() {
+      if (token !== s.token) return;
+      if (n >= SUMS) { keyHandler = null; recognise(); return; }
+      var sum = makeSum();
+      draw('<span class="count">' + (n + 1) + ' / ' + SUMS + '</span><div class="sum">' + sum.q + '</div>' +
+           '<div class="options">' + sum.opts.map(function (o, i) {
+             return '<button class="opt" type="button" data-v="' + o + '"><span class="k">' + (i + 1) + '</span>' + o + '</button>';
+           }).join('') + '</div>');
+      var btns = view.querySelectorAll('.opt'), done = false;
+      function answer(btn) {
+        if (done) return; done = true; keyHandler = null;
+        var ok = Number(btn.dataset.v) === sum.ans;
+        s.mathAll++; if (ok) { s.mathOk++; s.score += 2; hud(); }
+        btn.classList.add(ok ? 'is-good' : 'is-bad');
+        if (!ok) btns.forEach(function (b) { if (Number(b.dataset.v) === sum.ans) b.classList.add('is-good'); });
+        n++;
+        setTimeout(next, ok ? 380 : 800);
+      }
+      btns.forEach(function (b) { b.addEventListener('click', function () { answer(b); }); });
+      keyHandler = function (e) { var k = parseInt(e.key, 10); if (k >= 1 && k <= 4) answer(btns[k - 1]); };
+    })();
+  }
+  document.addEventListener('keydown', function (e) { if (keyHandler) keyHandler(e); });
+
+  // ---------- Recognition ----------
+  function recognise() {
+    phase(2);
+    prompt('Recognise', 'Select every word that was on the list.');
+    var all = shuffle(s.list.concat(s.foils));
+    draw('<div class="chips" id="chips">' + all.map(function (w) {
+      return '<button class="chip" type="button" aria-pressed="false" data-w="' + w + '">' + w + '</button>';
+    }).join('') + '</div><span class="count" id="selCount">0 selected</span>');
+    view.querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () {
+        var w = c.dataset.w, on = !s.picked.has(w);
+        on ? s.picked.add(w) : s.picked.delete(w);
+        c.setAttribute('aria-pressed', String(on));
+        $('#selCount').textContent = s.picked.size + ' selected';
+      });
+    });
+    setMain('Check answers', check);
+  }
+
+  function check() {
+    var listSet = new Set(s.list), hit = 0, fa = 0, miss = 0;
+    view.querySelectorAll('.chip').forEach(function (c) {
+      var w = c.dataset.w, p = s.picked.has(w), t = listSet.has(w);
+      c.disabled = true; c.removeAttribute('aria-pressed');
+      if (t && p) { c.classList.add('r-hit'); hit++; }
+      else if (!t && p) { c.classList.add('r-fa'); fa++; }
+      else if (t && !p) { c.classList.add('r-miss'); miss++; }
+      else c.classList.add('r-cr');
+    });
+    var pts = Math.max(0, hit * 10 - fa * 10);
+    s.score += pts; s.hits += hit; s.targets += s.list.length; s.fa += fa;
+    hud();
+    $('#selCount').outerHTML =
+      '<div class="legend"><span><i style="border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)"></i>Recognised</span>' +
+      '<span><i style="border-color:var(--good);border-style:dashed"></i>Missed</span>' +
+      '<span><i style="border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)"></i>Not on the list</span></div>';
+
+    var rate = hit / s.list.length;
+    var prevLen = s.len;
+    if (rate >= .8 && fa <= 1) s.len = Math.min(MAX_LEN, s.len + 2);
+    else if (rate >= .6 && fa <= 2) s.len = Math.min(MAX_LEN, s.len + 1);
+    else if (rate < .4) s.len = Math.max(MIN_LEN, s.len - 1);
+
+    var change = s.len > prevLen ? 'Next list: ' + s.len + ' words.' : s.len < prevLen ? 'Next list is shorter: ' + s.len + ' words.' : 'Next list stays at ' + s.len + ' words.';
+    prompt(hit + ' of ' + s.list.length + ' recognised, ' + fa + ' false ' + (fa === 1 ? 'pick' : 'picks'),
+           s.round < ROUNDS ? change : 'That was the last round.');
+
+    if (s.round < ROUNDS) {
+      setMain('Next round', function () { s.round++; round(); });
+    } else {
+      setMain('See results', end);
+    }
+  }
+
+  function end() {
+    s.token++;
+    setMain(null);
+    phase(3);
+    var rec = Cogent.record('word-recall', s.score);
+    var pct = s.targets ? Math.round(s.hits / s.targets * 100) : 0;
+    $('#resScore').textContent = s.score;
+    $('#resHit').textContent = pct + '%';
+    $('#resFa').textContent = s.fa;
+    $('#resLen').textContent = s.longest;
+    $('#resMath').textContent = s.mathOk + '/' + s.mathAll;
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.fa > s.hits / 3) note = 'Several new words felt familiar. Picking only the words you are sure of usually scores higher.';
+    else if (pct >= 75) note = 'Strong recognition with few false picks. Longer lists are where it gets interesting.';
+    else note = 'Try linking words into a quick image or story as they appear. It makes them easier to recognise later.';
+    $('#resNote').innerHTML = note;
+    result.classList.add('is-open');
+    prompt('', '');
+  }
+
+  mainBtn.addEventListener('click', function () { if (mainAction) mainAction(); });
+  result.querySelector('[data-action="start"]').addEventListener('click', start);
+
+  s = fresh(); hud();
+  setMain('Start', start);
+})();
+</script>
+</body>
+</html>

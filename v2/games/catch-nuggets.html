@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Target Filter — Cogent v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cogent.css">
+<style>
+  /* ---------- Target Filter ---------- */
+  .board { padding: 0; min-height: 0; display: block; }
+  .field { position: relative; width: 100%; aspect-ratio: 16 / 10; cursor: crosshair; touch-action: manipulation; }
+  .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .field-idle {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    color: var(--ink-3); font-size: 14px; padding: 24px;
+    transition: opacity .25s;
+  }
+  .field-idle.is-hidden { opacity: 0; pointer-events: none; }
+
+  .key { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .key span { display: inline-flex; align-items: center; gap: 8px; }
+  .key svg { width: 16px; height: 16px; }
+  .key .no { color: var(--ink-3); }
+  .key-sep { width: 1px; background: var(--line); align-self: stretch; }
+
+  @media (max-width: 600px) { .field { aspect-ratio: 4 / 5; } }
+</style>
+</head>
+<body class="game" data-domain="attention">
+
+<header class="topbar">
+  <a class="back" href="../index.html">
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All exercises
+  </a>
+  <div class="topbar-title"><i class="domain-dot"></i>Target Filter</div>
+  <span class="topbar-meta">Attention · Go / no-go</span>
+</header>
+
+<main class="game-layout">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title" id="title">Target Filter</h1>
+        <p class="stage-lede">Click the solid circles. Leave everything else alone, including the lookalikes that show up later.</p>
+      </div>
+    </div>
+
+    <div class="hud" role="group" aria-label="Session stats">
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="hudScore">0</div></div>
+      <div class="stat"><div class="stat-label">Hits</div><div class="stat-value good" id="hudHits">0</div></div>
+      <div class="stat"><div class="stat-label">False alarms</div><div class="stat-value bad" id="hudFa">0</div></div>
+      <div class="stat"><div class="stat-label">Time</div><div class="stat-value" id="hudTime">40</div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter" style="width:100%"></span></div>
+
+    <div class="board">
+      <div class="field" id="field">
+        <canvas id="canvas" aria-label="Play field"></canvas>
+        <div class="field-idle" id="idle">Press Start. A three-second countdown comes first.</div>
+      </div>
+
+      <div class="result" id="result" role="dialog" aria-labelledby="resKicker">
+        <p class="result-kicker" id="resKicker">Session complete</p>
+        <p class="result-score" id="resScore">0</p>
+        <p class="result-note" id="resNote"></p>
+        <div class="result-grid">
+          <div><div class="stat-label">Hits</div><div class="stat-value good" id="resHits">0</div></div>
+          <div><div class="stat-label">Missed</div><div class="stat-value" id="resMiss">0</div></div>
+          <div><div class="stat-label">False alarms</div><div class="stat-value bad" id="resFa">0</div></div>
+          <div><div class="stat-label">Accuracy</div><div class="stat-value" id="resAcc">0%</div></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" type="button" data-action="start">Play again</button>
+          <a class="btn btn-ghost" href="../index.html">All exercises</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <div class="key" aria-label="Legend">
+        <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--accent)"/></svg>Click</span>
+        <i class="key-sep"></i>
+        <span class="no"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--line-strong)"/></svg>Ignore</span>
+        <span class="no"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="var(--accent)" opacity=".85"/></svg>Ignore</span>
+        <span class="no"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--accent)" stroke-width="2.2"/></svg>Ignore</span>
+      </div>
+      <button class="btn" type="button" id="startBtn" data-action="start">Start</button>
+    </div>
+  </section>
+
+  <aside class="rail">
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Shapes drop from the top of the field for 40 seconds.</li>
+        <li>Click only solid circles in the accent colour.</li>
+        <li>After 12 seconds, squares in the same colour appear. After 24, hollow rings join them.</li>
+        <li>The pace keeps rising. Stay accurate rather than clicking everything.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Scoring</h2>
+      <dl class="facts">
+        <dt>Target hit</dt><dd class="num">+10</dd>
+        <dt>Target missed</dt><dd class="num">−5</dd>
+        <dt>False alarm</dt><dd class="num">−15</dd>
+      </dl>
+    </section>
+    <section data-record="catch-nuggets" data-unit="pts">
+      <h2>Your record</h2>
+      <div class="record-body"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="../assets/cogent.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = Cogent.$;
+
+  var DURATION = 40;                 // seconds
+  var PHASE_SQUARES = 12, PHASE_RINGS = 24;
+  var PTS_HIT = 10, PTS_MISS = -5, PTS_FA = -15;
+
+  var field = $('#field'), canvas = $('#canvas'), ctx = canvas.getContext('2d');
+  var idle = $('#idle'), result = $('#result'), startBtn = $('#startBtn');
+  var W = 0, H = 0, DPR = 1;
+  var colors = {};
+
+  function readColors() {
+    var cs = getComputedStyle(document.body);
+    colors.accent = cs.getPropertyValue('--accent').trim() || '#c0532a';
+    colors.neutral = cs.getPropertyValue('--line-strong').trim() || '#c4bfb4';
+    colors.grid = cs.getPropertyValue('--line').trim() || '#dcd8cf';
+    colors.good = cs.getPropertyValue('--good').trim();
+    colors.bad = cs.getPropertyValue('--bad').trim();
+    colors.ink = cs.getPropertyValue('--ink').trim();
+  }
+
+  function resize() {
+    var r = field.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (!s || !s.running) drawFrame();
+  }
+
+  var s = null;
+  function fresh() {
+    return { running: false, t: 0, last: 0, nextSpawn: 0, items: [], pops: [], score: 0,
+             hits: 0, miss: 0, fa: 0, raf: 0 };
+  }
+
+  // ---------- Items ----------
+  function spawn() {
+    var base = Math.max(14, Math.min(W, H) * .045);
+    var r = base * (0.85 + Math.random() * .35);
+    var kinds = ['target', 'grey'];
+    if (s.t > PHASE_SQUARES) kinds.push('square');
+    if (s.t > PHASE_RINGS) kinds.push('ring');
+    var kind = Math.random() < .42 ? 'target' : kinds[1 + Math.floor(Math.random() * (kinds.length - 1))];
+    var speed = (H * (.16 + Math.random() * .1)) * (1 + s.t / DURATION * .9); // px/s
+    s.items.push({
+      kind: kind, r: r,
+      x: r + Math.random() * (W - r * 2), y: -r,
+      vy: speed, vx: (Math.random() - .5) * 18,
+      rot: Math.random() * Math.PI, vr: (Math.random() - .5) * 1.2,
+      dead: false, fade: 0
+    });
+  }
+  function spawnInterval() { return Math.max(.36, .9 - (s.t / DURATION) * .52); }
+
+  // ---------- Loop ----------
+  function frame(now) {
+    if (!s.running) return;
+    var dt = Math.min(.05, (now - s.last) / 1000);
+    s.last = now;
+    s.t += dt;
+
+    if (s.t >= s.nextSpawn) { spawn(); s.nextSpawn = s.t + spawnInterval(); }
+
+    for (var i = 0; i < s.items.length; i++) {
+      var it = s.items[i];
+      if (it.fade) { it.fade += dt * 5; if (it.fade >= 1) it.dead = true; continue; }
+      it.y += it.vy * dt; it.x += it.vx * dt; it.rot += it.vr * dt;
+      if (it.x < it.r || it.x > W - it.r) it.vx *= -1;
+      if (it.y - it.r > H) {
+        it.dead = true;
+        if (it.kind === 'target') { s.miss++; addScore(PTS_MISS); pop(it.x, H - 14, String(PTS_MISS), colors.bad); }
+      }
+    }
+    s.items = s.items.filter(function (x) { return !x.dead; });
+    s.pops = s.pops.filter(function (p) { p.age += dt; return p.age < .7; });
+
+    var left = Math.max(0, DURATION - s.t);
+    $('#hudTime').textContent = Math.ceil(left);
+    $('#meter').style.width = (left / DURATION * 100) + '%';
+
+    drawFrame();
+    if (left <= 0) return end();
+    s.raf = requestAnimationFrame(frame);
+  }
+
+  function drawFrame() {
+    ctx.clearRect(0, 0, W, H);
+    // faint guide grid
+    ctx.strokeStyle = colors.grid; ctx.lineWidth = 1; ctx.globalAlpha = .55;
+    ctx.beginPath();
+    var step = 48;
+    for (var x = step; x < W; x += step) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+    for (var y = step; y < H; y += step) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    if (!s) return;
+
+    s.items.forEach(function (it) {
+      var a = 1 - it.fade, scale = 1 + it.fade * .5;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(it.x, it.y);
+      ctx.scale(scale, scale);
+      var r = it.r;
+      if (it.kind === 'target') {
+        ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      } else if (it.kind === 'grey') {
+        ctx.fillStyle = colors.neutral; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      } else if (it.kind === 'square') {
+        ctx.rotate(it.rot); ctx.fillStyle = colors.accent; ctx.globalAlpha = a * .9;
+        var q = r * 1.7; roundRect(-q / 2, -q / 2, q, q, r * .25); ctx.fill();
+      } else {
+        ctx.strokeStyle = colors.accent; ctx.lineWidth = Math.max(3, r * .3);
+        ctx.beginPath(); ctx.arc(0, 0, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    ctx.font = '500 14px "Geist Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    s.pops.forEach(function (p) {
+      ctx.globalAlpha = 1 - p.age / .7;
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y - p.age * 36);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function pop(x, y, text, color) { s.pops.push({ x: x, y: y, text: text, color: color, age: 0 }); }
+
+  function addScore(d) {
+    s.score = Math.max(0, s.score + d);
+    $('#hudScore').textContent = s.score;
+    $('#hudHits').textContent = s.hits;
+    $('#hudFa').textContent = s.fa;
+  }
+
+  field.addEventListener('pointerdown', function (e) {
+    if (!s || !s.running) return;
+    var rect = canvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (var i = s.items.length - 1; i >= 0; i--) {
+      var it = s.items[i];
+      if (it.fade) continue;
+      var reach = it.r + (e.pointerType === 'touch' ? 14 : 6);
+      if (Math.hypot(mx - it.x, my - it.y) <= reach) {
+        it.fade = .0001;
+        if (it.kind === 'target') { s.hits++; addScore(PTS_HIT); pop(it.x, it.y - it.r, '+' + PTS_HIT, colors.good); }
+        else { s.fa++; addScore(PTS_FA); pop(it.x, it.y - it.r, String(PTS_FA), colors.bad); }
+        return;
+      }
+    }
+  });
+
+  async function start() {
+    if (s && s.running) return;
+    cancelAnimationFrame(s && s.raf);
+    s = fresh();
+    readColors();
+    result.classList.remove('is-open');
+    startBtn.hidden = true;
+    idle.classList.add('is-hidden');
+    addScore(0);
+    $('#hudTime').textContent = DURATION;
+    $('#meter').style.width = '100%';
+    resize();
+    await Cogent.countdown(field);
+    s.running = true;
+    s.last = performance.now();
+    s.raf = requestAnimationFrame(frame);
+  }
+
+  function end() {
+    s.running = false;
+    cancelAnimationFrame(s.raf);
+    s.items = []; s.pops = []; drawFrame();
+    var rec = Cogent.record('catch-nuggets', s.score);
+    var attempts = s.hits + s.miss + s.fa;
+    var acc = attempts ? Math.round(s.hits / attempts * 100) : 0;
+    $('#resScore').textContent = s.score;
+    $('#resHits').textContent = s.hits;
+    $('#resMiss').textContent = s.miss;
+    $('#resFa').textContent = s.fa;
+    $('#resAcc').textContent = acc + '%';
+    var note;
+    if (rec.isBest) note = '<span class="new-best">New personal best.</span> Previous best was ' + rec.prevBest + '.';
+    else if (s.fa > s.hits * .25) note = 'False alarms cost the most. The squares and rings share the target colour, so check the shape before you click.';
+    else if (s.miss > s.hits * .3) note = 'You were careful, but some targets got through. Scan the top of the field so you see them earlier.';
+    else note = 'A clean run: fast and selective. Try to keep false alarms at zero as the pace climbs.';
+    $('#resNote').innerHTML = note;
+    result.classList.add('is-open');
+  }
+
+  document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.addEventListener('click', start); });
+  window.addEventListener('resize', resize);
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { readColors(); drawFrame(); });
+
+  readColors(); resize();
+})();
+</script>
+</body>
+</html>

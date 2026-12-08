@@ -257,7 +257,7 @@
   function end() {
     var med = Cogent.median(s.rts);
     var fast = s.rts.length ? Math.min.apply(null, s.rts) : 0;
-    var rec = Cogent.record('spot-odd', s.score);
+    var rec = Cogent.record('spot-odd', s.score, { detail: { found: s.found, med: s.rts.length ? Math.round(med / 10) / 100 : null, fast: s.rts.length ? Math.round(fast / 10) / 100 : null, streak: s.bestStreak } });
     $('#resScore').textContent = s.score;
     $('#resFound').textContent = s.found + '/' + TRIALS;
     $('#resMed').textContent = s.rts.length ? (med / 1000).toFixed(2) + 's' : '—';

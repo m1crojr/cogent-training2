@@ -309,12 +309,16 @@
   .rec { width: 100%; border-collapse: collapse; font-size: 16px; }
   .rec th { text-align: left; font: 400 13px var(--font-text); color: var(--muted); padding: 0 0 10px; border-bottom: 1px solid var(--line-strong); }
   .rec td { padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .rec td:first-child { display: flex; align-items: center; gap: 10px; }
-  .rec td.num, .rec th.num { text-align: right; font-family: var(--font-mono); }
+  .rec td:first-child .area-dot { margin-right: 10px; vertical-align: 1px; }
+  .rec td.num, .rec th.num { text-align: right; font-family: var(--font-mono); padding-left: 12px; }
+  .rec td.num small { color: var(--muted); font-size: 12px; }
+  .rec th.rec-trend, .rec td.rec-trend { width: 104px; padding-left: 20px; }
+  .rec td.rec-trend .spark { display: block; margin: 0; width: 100%; height: 22px; color: var(--area); }
+  .rec td.rec-trend span { font-size: 13px; color: var(--muted); }
   .rec td a { color: inherit; text-decoration: none; }
   .rec td a:hover { text-decoration: underline; }
   .rec-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-5); }
-  @media (max-width: 639px) { .rec .rec-last { display: none; } .rec td { padding: 0; } .rec th { padding-bottom: 6px; } .rec-title { font-size: 38px; } #record .span-5 > p { display: none; } #record .grid { row-gap: 20px; } }
+  @media (max-width: 639px) { .rec .rec-avg, .rec td.num small { display: none; } .rec th.rec-trend, .rec td.rec-trend { width: 76px; padding-left: 12px; } .rec td.rec-trend span { white-space: nowrap; font-size: 12px; } .rec td { padding: 0; } .rec th { padding-bottom: 6px; } .rec-title { font-size: 38px; } #record .span-5 > p { display: none; } #record .grid { row-gap: 20px; } }
 </style>
 </head>
 <body>
@@ -642,11 +646,11 @@
       <div class="grid grid--top">
         <div class="span-5" data-moment="liquid-type">
           <h2 id="record-h" class="mo-lt__type rec-title">Scores stay on this device</h2>
-          <p style="margin-top: var(--s-5)">Results are saved in this browser's local storage. Nothing is sent anywhere, and there is no account to make.</p>
+          <p style="margin-top: var(--s-5)">Results are saved in this browser's local storage. Nothing is sent anywhere, and there is no account to make. Each exercise page shows your full history and your best on every measure.</p>
         </div>
         <div class="span-6 start-7">
           <table class="rec" aria-label="Your best score in each exercise">
-            <thead><tr><th>Exercise</th><th class="num">Best</th><th class="num">Sessions</th><th class="num rec-last">Last</th></tr></thead>
+            <thead><tr><th>Exercise</th><th class="num">Best</th><th class="num">Last</th><th class="num rec-avg">Average</th><th class="rec-trend">Trend</th></tr></thead>
             <tbody id="recBody"></tbody>
           </table>
           <div class="rec-foot">
@@ -705,10 +709,15 @@
     body.innerHTML = EX.map(function (e) {
       var d = Cogent.read(e[0]);
       if (d.best !== null) played++;
+      var h = d.history || [], recent = h.slice(-10);
+      var last = h.length ? h[h.length - 1] : d.best;
+      var avg = recent.length ? Math.round(recent.reduce(function (a, b) { return a + b; }, 0) / recent.length) : null;
+      var n = d.sessions || (d.best === null ? 0 : 1);
       return '<tr data-area="' + e[2] + '"><td><i class="area-dot"></i><a href="games/' + e[0] + '.html">' + e[1] + '</a></td>' +
-        '<td class="num">' + (d.best === null ? '—' : d.best + ' ' + e[3]) + '</td>' +
-        '<td class="num">' + (d.sessions || (d.best === null ? '0' : '1')) + '</td>' +
-        '<td class="num rec-last">' + (d.last ? Cogent.relTime(d.last) : '—') + '</td></tr>';
+        '<td class="num">' + (d.best === null ? '—' : d.best + '<small> ' + e[3] + '</small>') + '</td>' +
+        '<td class="num">' + (last === null ? '—' : last) + '</td>' +
+        '<td class="num rec-avg">' + (avg === null || recent.length < 2 ? '—' : avg) + '</td>' +
+        '<td class="rec-trend">' + (h.length > 1 ? Cogent.sparkline(h.slice(-12).map(function (v) { return e[3] === 'ms' ? -v : v; })) : (n ? '<span>1 session</span>' : '<span>—</span>')) + '</td></tr>';
     }).join('');
     note.textContent = played ? played + ' of 10 exercises played on this device.' : 'No sessions yet on this device.';
     document.getElementById('recClear').disabled = !played;

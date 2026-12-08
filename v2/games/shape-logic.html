@@ -300,7 +300,7 @@
 
   function end() {
     setMain(null);
-    var rec = Cogent.record('shape-logic', s.score);
+    var rec = Cogent.record('shape-logic', s.score, { detail: { ok: s.ok, l3: s.okL3, med: s.rts.length ? Math.round(Cogent.median(s.rts) / 100) / 10 : null } });
     $('#resScore').textContent = s.score;
     $('#resOk').textContent = s.ok + '/' + TOTAL;
     $('#resL3').textContent = s.okL3 + '/3';

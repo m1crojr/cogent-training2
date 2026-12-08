@@ -303,7 +303,7 @@
     s.running = false;
     cancelAnimationFrame(s.raf);
     s.items = []; s.pops = []; drawFrame();
-    var rec = Cogent.record('catch-nuggets', s.score);
+    var rec = Cogent.record('catch-nuggets', s.score, { detail: { hits: s.hits, miss: s.miss, fa: s.fa, acc: (s.hits + s.miss + s.fa) ? Math.round(s.hits / (s.hits + s.miss + s.fa) * 100) : 0 } });
     var attempts = s.hits + s.miss + s.fa;
     var acc = attempts ? Math.round(s.hits / attempts * 100) : 0;
     $('#resScore').textContent = s.score;

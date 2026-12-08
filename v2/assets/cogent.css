@@ -410,3 +410,9 @@ img, svg, canvas { display: block; }
   .run-bar { padding: 0 18px; gap: 10px; }
   .run-bar__pos { display: none; }
 }
+
+/* Goal moments on the result card: streak, weekly target, today's challenge */
+.result-goals { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.result-goals li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px; font-size: 13px; font-weight: 500;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: #a00c56; }
+.result-goals li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }

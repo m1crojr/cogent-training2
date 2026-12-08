@@ -233,6 +233,7 @@
 
   .dash { background: #fff; color: #0b0b0b; border-radius: 20px; padding: 24px 26px; display: flex; flex-direction: column; gap: 20px;
     box-shadow: 0 0 0 1px rgb(0 0 0 / .05), 0 1px 2px rgb(0 0 0 / .05), 0 30px 50px -40px rgb(0 0 0 / .5); }
+  @media (min-width: 1024px) { .dash { gap: 16px; padding-block: 22px; } .dash__areas li { padding: 6px 0; } }
   .dash__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .dash__title { font: 500 19px var(--font-display); letter-spacing: -0.015em; }
   .dash__range { font: 400 12px var(--font-mono); color: #666662; }
@@ -240,7 +241,7 @@
   .dash__fig { font: 500 34px/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
   .dash__fig small { font-size: .45em; color: #666662; letter-spacing: 0; margin-left: 1px; }
   .dash__lab { font-size: 13px; color: #3d3d3a; margin-top: 6px; line-height: 1.25; }
-  .dash__week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 112px; padding-top: 16px; }
+  .dash__week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 92px; padding-top: 16px; }
   .dash__day { display: grid; grid-template-rows: 1fr auto; gap: 6px; height: 100%; text-align: center; }
   .dash__bar { align-self: end; border-radius: 5px; background: #ececea; min-height: 4px; position: relative; }
   .dash__bar.has { background: var(--p-action); }
@@ -255,7 +256,21 @@
   .dash__track i { display: block; height: 100%; border-radius: 3px; background: var(--area); transition: width .6s cubic-bezier(.22,1,.36,1); }
   .dash__chg { text-align: right; font: 500 13px var(--font-mono); }
   .dash__chg.up { color: #1f7a46; } .dash__chg.down { color: #b0302a; } .dash__chg.none { color: #8a8a86; font-weight: 400; }
-  .dash__note { font-size: 13px; color: #3d3d3a; margin-top: auto; }
+  .dash__title .dash__range { margin-left: 8px; }
+  .dash__target { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #3d3d3a; }
+  .dash__target select { appearance: none; -webkit-appearance: none; font: 500 13px var(--font-mono); color: #0b0b0b; background: #f1f1ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23333' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 6px center / 10px;
+    border: 0; border-radius: 8px; padding: 5px 22px 5px 9px; cursor: pointer; }
+  .dash__target select:focus-visible { outline: 2px solid var(--p-action); outline-offset: 2px; }
+  .dash__meter { display: block; height: 4px; border-radius: 2px; background: #ececea; margin-top: 8px; overflow: hidden; }
+  .dash__meter i { display: block; height: 100%; width: 0; background: var(--p-action); border-radius: 2px; transition: width .6s cubic-bezier(.22,1,.36,1); }
+  .dash__meter.is-met i { background: #1f7a46; }
+  .dash__chal { margin-top: auto; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #f6f6f3; box-shadow: inset 0 0 0 1px #ececea; }
+  .dash__chal p { font-size: 14px; color: #3d3d3a; line-height: 1.35; flex: 1; }
+  .dash__chal p b { display: block; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: #a00c56; margin-bottom: 2px; }
+  .dash__chal.is-done { background: color-mix(in srgb, #1f7a46 8%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, #1f7a46 22%, transparent); }
+  .dash__chal.is-done p b { color: #1f7a46; }
+  .dash__chal .btn { flex: none; height: 36px; font-size: 14px; padding-inline: 14px; }
+
   @media (min-width: 1024px) and (max-width: 1279px) {
     .prog { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 14px; padding: 12px 14px 12px 12px; }
     .prog__min { height: 52px; font-size: 22px; } .prog__dots { display: none; } .prog__what { font-size: 14px; }
@@ -268,8 +283,8 @@
     .prog__min { height: 52px; font-size: 22px; } .prog__dots, .prog__go { display: none; }
     .prog__what { font-size: 14px; }
     .dash { padding: 18px 20px; gap: 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
-    .dash__head, .dash__figs, .dash__note { grid-column: 1 / -1; }
-    .dash__fig { font-size: 28px; } .dash__week { height: 150px; align-self: end; }
+    .dash__head, .dash__figs, .dash__chal { grid-column: 1 / -1; }
+    .dash__fig { font-size: 28px; } .dash__week { height: 120px; align-self: end; }
     .prog-list > .prog:last-child:nth-child(odd) { grid-column: 1 / -1; } .dash__areas li { padding: 4px 0; }
   }
   @media (max-width: 639px) {
@@ -283,6 +298,7 @@
     .dash__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
     .dash__fig { font-size: 28px; }
     .dash__week { height: 92px; }
+    .dash__title .dash__range { display: none; } .dash__target { white-space: nowrap; }
     .dash__areas li { grid-template-columns: 10px 84px minmax(0, 1fr) 52px; padding: 5px 0; font-size: 13px; }
   }
   /* ---------- method ---------- */
@@ -470,10 +486,13 @@
           <div class="prog-list" id="progList"></div>
         </div>
         <div class="span-5 dash" id="dash" aria-live="polite">
-          <div class="dash__head"><p class="dash__title">Your week</p><p class="dash__range" id="dashRange"></p></div>
+          <div class="dash__head"><p class="dash__title">Your week <span class="dash__range" id="dashRange"></span></p>
+            <label class="dash__target">Target
+              <select id="dTarget" aria-label="Training days a week"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+              days a week</label></div>
           <div class="dash__figs">
-            <div><p class="dash__fig" id="dStreak">0</p><p class="dash__lab">Day streak</p></div>
-            <div><p class="dash__fig" id="dDays">0<small>/7</small></p><p class="dash__lab">Days this week</p></div>
+            <div><p class="dash__fig" id="dDays">0<small>/3</small></p><p class="dash__lab" id="dDaysLab">Days toward target</p><span class="dash__meter"><i id="dMeter"></i></span></div>
+            <div><p class="dash__fig" id="dStreak">0</p><p class="dash__lab" id="dStreakLab">Day streak</p></div>
             <div><p class="dash__fig" id="dSessions">0</p><p class="dash__lab">Exercises finished</p></div>
             <div><p class="dash__fig" id="dTried">0<small>/10</small></p><p class="dash__lab">Exercises tried</p></div>
           </div>
@@ -482,7 +501,7 @@
             <p class="dash__sub"><span>Progress by area</span><span>Change since first try</span></p>
             <ul id="dAreas"></ul>
           </div>
-          <p class="dash__note" id="dNote">Finish one exercise and this fills in.</p>
+          <div class="dash__chal" id="dChal"></div>
         </div>
       </div>
     </div>
@@ -792,8 +811,15 @@
 
   function dashboard() {
     var s = C.stats();
-    document.getElementById('dStreak').textContent = s.streak;
-    document.getElementById('dDays').innerHTML = s.activeDays + '<small>/7</small>';
+    var g = C.goals();
+    document.getElementById('dTarget').value = String(g.target);
+    document.getElementById('dStreak').textContent = g.streak;
+    document.getElementById('dStreakLab').textContent = g.longest > g.streak ? 'Day streak, longest ' + g.longest : 'Day streak';
+    document.getElementById('dDays').innerHTML = g.weekDays + '<small>/' + g.target + '</small>';
+    document.getElementById('dDaysLab').textContent = g.met ? (g.weeks > 1 ? 'Target met, ' + g.weeks + ' weeks running' : 'Target met this week') : 'Days toward target';
+    var meter = document.getElementById('dMeter');
+    meter.style.width = Math.min(100, Math.round(g.weekDays / g.target * 100)) + '%';
+    meter.parentNode.classList.toggle('is-met', g.met);
     document.getElementById('dSessions').textContent = s.sessions;
     document.getElementById('dTried').innerHTML = s.tried + '<small>/10</small>';
 
@@ -819,15 +845,16 @@
         '<span class="dash__track" title="' + a.sessions + ' finished"><i style="width:' + Math.round(a.sessions / most * 100) + '%"></i></span>' + chg + '</li>';
     }).join('');
 
-    var note;
-    if (!s.sessions) note = 'Finish one exercise and this fills in.';
-    else if (!s.playedToday && s.streak) note = 'Play one exercise today to keep your ' + s.streak + '-day streak.';
-    else if (s.playedToday) note = 'You trained today. ' + (s.programmes ? s.programmes + (s.programmes === 1 ? ' programme' : ' programmes') + ' finished so far.' : 'Finish a programme to count it here.');
-    else note = 'Start a programme to begin a new streak.';
-    document.getElementById('dNote').textContent = note;
+    var ch = C.challenge(), box = document.getElementById('dChal'), text;
+    if (ch.done) text = '<p><b>Today\u2019s challenge done</b>' + ch.name + ': ' + ch.done.s + (ch.done.avg !== null ? ' beat your average of ' + ch.done.avg : ' on your first try') + '. A new one comes tomorrow.</p>';
+    else if (ch.average === null) text = '<p><b>Today\u2019s challenge</b>Play ' + ch.name + ' for the first time.</p>';
+    else text = '<p><b>Today\u2019s challenge</b>' + ch.name + ': ' + (ch.lower ? 'get under' : 'beat') + ' your average of ' + ch.average + ' ' + ch.unit + '.</p>';
+    box.className = 'dash__chal' + (ch.done ? ' is-done' : '');
+    box.innerHTML = text + (ch.done ? '' : '<a class="btn btn--primary" href="games/' + ch.id + '.html">Play</a>');
   }
 
   function render() { programmes(); dashboard(); }
+  document.getElementById('dTarget').addEventListener('change', function (e) { C.setTarget(parseInt(e.target.value, 10)); dashboard(); });
   render();
   window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
   document.getElementById('recClear').addEventListener('click', function () { setTimeout(render, 0); });

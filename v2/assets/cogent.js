@@ -37,6 +37,8 @@
     var prevPlay = data.plays && data.plays.length ? data.plays[data.plays.length - 1] : null;
     if (!prevPlay && data.history && data.history.length) prevPlay = { s: data.history[data.history.length - 1], d: {} };
     var pbs = measureBests(id, data, score, detail);
+    var prevHistory = (data.history || []).slice();
+    var before = goals();
     data.lower = lower;
     var prevBest = data.best;
     var isBest = prevBest === null || (lower ? score < prevBest : score > prevBest);
@@ -48,6 +50,8 @@
     data.plays = (data.plays || []).concat([{ t: data.last, s: score, d: detail }]).slice(-HISTORY_LIMIT);
     write(id, data);
     logSession(id, score, detail);
+    var challengeMsg = checkChallenge(id, score, prevHistory);
+    renderGoals(goalMessages(before, goals(), challengeMsg));
     renderCompare(id, { s: score, d: detail }, prevPlay, pbs);
     advanceRun(id);
     renderRecords();
@@ -60,6 +64,7 @@
         if (k.indexOf(PREFIX) === 0 || k.indexOf('cogent_') === 0) localStorage.removeItem(k);
       });
       sessionStorage.removeItem(RUN_KEY);
+      localStorage.removeItem('cogent:v2:target');
     } catch (e) {}
   }
 
@@ -412,6 +417,85 @@
     return Math.round(lower ? -pct : pct);
   }
 
+  /* ==========================================================================
+     Goals: weekly target, streaks, today's challenge
+     ========================================================================== */
+  var TARGET_KEY = 'cogent:v2:target', CHAL_KEY = PREFIX + 'challenges';
+  function getTarget() {
+    var n = 3;
+    try { n = parseInt(localStorage.getItem(TARGET_KEY), 10); } catch (e) {}
+    return n >= 1 && n <= 7 ? n : 3;
+  }
+  function setTarget(n) { try { localStorage.setItem(TARGET_KEY, String(n)); } catch (e) {} }
+
+  function weekStart(day) { var dow = (new Date(day * 864e5).getUTCDay() + 6) % 7; return day - dow; }
+
+  /** Streaks and the weekly target, from the session log. */
+  function goals() {
+    var log = readList(LOG_KEY), today = dayNumber(), days = {}, target = getTarget();
+    log.forEach(function (e) { days[dayNumber(e.t)] = 1; });
+    var streak = 0, d = days[today] ? today : today - 1;
+    while (days[d]) { streak++; d--; }
+    var longest = 0, run = 0, prev = null;
+    Object.keys(days).map(Number).sort(function (a, b) { return a - b; }).forEach(function (x) {
+      run = prev !== null && x === prev + 1 ? run + 1 : 1; prev = x; if (run > longest) longest = run;
+    });
+    var ws = weekStart(today), weekDays = 0;
+    for (var k = 0; k < 7; k++) if (days[ws + k]) weekDays++;
+    // weeks in a row with the target met; this week counts once it is met
+    var weeks = 0, w = weekDays >= target ? ws : ws - 7;
+    for (;;) {
+      var n = 0; for (var j = 0; j < 7; j++) if (days[w + j]) n++;
+      if (n < target) break;
+      weeks++; w -= 7;
+    }
+    return { streak: streak, longest: longest, playedToday: !!days[today], target: target,
+      weekDays: weekDays, met: weekDays >= target, weeks: weeks };
+  }
+
+  /* Today's challenge: one exercise a day, beat your own average on it. Stepping by 3 visits all ten in turn. */
+  function challengeId(day) { return EXERCISES[((day === undefined ? dayNumber() : day) * 3) % EXERCISES.length].id; }
+  function average(xs) { return xs.length ? Math.round(xs.reduce(function (a, b) { return a + b; }, 0) / xs.length) : null; }
+  function challenge() {
+    var today = dayNumber(), id = challengeId(today), e = BY_ID[id], data = read(id);
+    var done = readList(CHAL_KEY).filter(function (c) { return c.day === today && c.id === id; })[0] || null;
+    var avg = average((data.history || []).slice(-10));
+    return { id: id, name: e.name, unit: e.unit, lower: !!e.lower, average: avg, done: done,
+      completed: readList(CHAL_KEY).length };
+  }
+  function checkChallenge(id, score, prevHistory) {
+    var today = dayNumber();
+    if (id !== challengeId(today)) return null;
+    var list = readList(CHAL_KEY);
+    if (list.some(function (c) { return c.day === today; })) return null;
+    var avg = average(prevHistory.slice(-10)), low = !!BY_ID[id].lower;
+    var beat = avg === null || (low ? score < avg : score > avg);
+    if (!beat) return { done: false, avg: avg };
+    list.push({ day: today, id: id, s: score, avg: avg });
+    writeList(CHAL_KEY, list, 400);
+    return { done: true, avg: avg, score: score };
+  }
+  function goalMessages(before, after, ch) {
+    var out = [];
+    if (ch && ch.done) out.push(ch.avg === null ? 'Today’s challenge done: your first session on this exercise.'
+      : 'Today’s challenge done: ' + ch.score + ' beats your average of ' + ch.avg + '.');
+    else if (ch && !ch.done) out.push('Today’s challenge: your average is ' + ch.avg + '. Play again to beat it.');
+    if (!before.met && after.met) out.push('Weekly target met: ' + after.weekDays + ' of ' + after.target + ' days' +
+      (after.weeks > 1 ? ', ' + after.weeks + ' weeks running.' : '.'));
+    if (!before.playedToday) out.push(after.streak > 1 ? 'Day ' + after.streak + ' of your streak.' : 'Day 1 of a new streak.');
+    return out;
+  }
+  function renderGoals(msgs) {
+    var card = document.querySelector('.result');
+    if (!card) return;
+    var old = card.querySelector('.result-goals'); if (old) old.remove();
+    if (!msgs.length) return;
+    var box = document.createElement('ul');
+    box.className = 'result-goals';
+    box.innerHTML = msgs.map(function (m) { return '<li>' + m + '</li>'; }).join('');
+    card.insertBefore(box, card.querySelector('.result-actions'));
+  }
+
   /* ---------- personal bests per measure ---------- */
   /** Updates data.bests; returns the keys beaten this play (not on the first play). */
   function measureBests(id, data, score, detail) {
@@ -474,7 +558,8 @@
       return PROGRAMMES.map(function (p) { return programme(p.key); });
     },
     programme: programme, getRun: getRun, setRun: setRun, stats: stats,
-    measures: measures, fmt: fmt, sparkline: sparkline
+    measures: measures, fmt: fmt, sparkline: sparkline,
+    goals: goals, challenge: challenge, getTarget: getTarget, setTarget: setTarget
   };
 
   function boot() { renderRecords(); runBar(); }
